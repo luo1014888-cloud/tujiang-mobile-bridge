@@ -1,0 +1,95 @@
+{
+  "name": "tujiang-live-laser-studio",
+  "version": "1.8.1",
+  "description": "图匠 LIVE LASER STUDIO — 独立舞台、互动激光与局域网音视频推流",
+  "main": "src/main.js",
+  "author": "图匠",
+  "license": "UNLICENSED",
+  "scripts": {
+    "start": "electron .",
+    "dev": "electron .",
+    "test": "node --check src/main.js && node --check src/updater.js && node --check src/announcements.js && node --check src/release-config.js && node --check src/lan-stream-server.js && node --check src/lan-pairing-server.js && node --check src/lan-audio.js && node --check src/interaction-rules.js && node --check src/rule-icons.js && node --check src/preload.js && node --check src/control.js && node --check src/stage.js && node --check src/event-export.js && node --check src/queue-recovery.js && node --check src/event-bridge.js && node --check src/tiklive-connector.js && node scripts/validate-voice-catalog.js && node scripts/test-speech-routing.js && node scripts/test-voice-cache.js && node scripts/test-tiklive-connector.js && node scripts/test-event-bridge-ingest.js && node scripts/test-tiklive-ui.js && node scripts/test-live-pipeline-wiring.js && node scripts/test-interaction-rules.js && node scripts/test-interaction-ui.js && node scripts/test-queue-recovery.js && node scripts/test-release-readiness.js && node scripts/test-event-export.js && node scripts/test-lan-audio.js && node scripts/test-lan-profiles.js && node scripts/test-lan-stream-server.js && node scripts/test-lan-diagnostics-ui.js && node scripts/test-bundled-runtime.js && node scripts/test-release-update.js && node --check src/webrtc/signaling-server.js && node --check src/webrtc/pcm-protocol.js && node --check src/webrtc/stage-sender.js && node scripts/test-webrtc-pcm-protocol.js && node scripts/test-webrtc-signaling-server.js && node scripts/test-webrtc-mobile-static.js && node scripts/test-webrtc-release-fixes.js && node scripts/test-webrtc-stage-sender.js",
+    "dist:win": "electron-builder --win nsis"
+  },
+  "devDependencies": {
+    "electron": "45.7.0",
+    "electron-builder": "26.0.12"
+  },
+  "build": {
+    "extraResources": [
+      {
+        "from": "voice-engine",
+        "to": "voice-engine",
+        "filter": [
+          "server.py",
+          "voices.json"
+        ]
+      },
+      {
+        "from": "vendor/voice-engine",
+        "to": "voice-engine",
+        "filter": [
+          "**/*"
+        ]
+      }
+    ],
+    "appId": "cn.tujiang.livelaserstudio",
+    "productName": "图匠 LIVE LASER STUDIO",
+    "publish": [
+      {
+        "provider": "generic",
+        "url": "https://update.tk918.top/updates/"
+      }
+    ],
+    "directories": {
+      "output": "release",
+      "buildResources": "assets"
+    },
+    "files": [
+      "src/**/*",
+      "assets/**/*",
+      "package.json"
+    ],
+    "win": {
+      "target": [
+        "nsis"
+      ],
+      "icon": "assets/app-icon.ico",
+      "artifactName": "TuJiang-LIVE-LASER-STUDIO-Setup-${version}.${ext}"
+    },
+    "nsis": {
+      "oneClick": false,
+      "installerIcon": "assets/app-icon.ico",
+      "uninstallerIcon": "assets/app-icon.ico",
+      "allowToChangeInstallationDirectory": true,
+      "createDesktopShortcut": true,
+      "createStartMenuShortcut": true,
+      "shortcutName": "图匠 LIVE LASER STUDIO",
+      "uninstallDisplayName": "图匠 LIVE LASER STUDIO"
+    },
+    "asarUnpack": [
+      "node_modules/**"
+    ],
+    "compression": "maximum"
+  },
+  "dependencies": {
+    "@effect/platform-bun": "4.0.2",
+    "@effect/platform-node": "4.0.2",
+    "@effect/platform-node-shared": "4.0.2",
+    "effect": "4.0.2",
+    "electron-updater": "^6.6.2",
+    "ffmpeg-static": "5.2.0",
+    "qrcode": "1.5.4",
+    "tiklive": "0.6.0",
+    "ws": "8.18.0"
+  },
+  "overrides": {
+    "effect": "4.0.2",
+    "@effect/platform-node": "4.0.2",
+    "@effect/platform-node-shared": "4.0.2",
+    "@effect/platform-bun": "4.0.2"
+  },
+  "engines": {
+    "node": ">=22"
+  }
+}

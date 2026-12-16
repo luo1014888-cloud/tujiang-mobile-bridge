@@ -1,0 +1,9 @@
+Package: cn.tujiang.tjrealtimebridgeprefs
+Name: 图匠实时传输设置
+Version: 0.1.1
+Architecture: iphoneos-arm64
+Description: Preferences bundle for TJRealtimeBridge LAN WebRTC pairing.
+Maintainer: TuJiang
+Author: TuJiang
+Section: Tweaks
+Depends: preferenceloader

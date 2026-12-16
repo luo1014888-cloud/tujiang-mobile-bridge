@@ -1,0 +1,139 @@
+# ============================================================
+# TJRealtimeBridge / TJRealtimeBridgePrefs 一键编译
+# macOS M1 runner + Theos + arm64 device WebRTC.framework
+#
+# 使用方法:
+#   1. 在 GitHub 上 fork / push 本仓库到公开仓库
+#   2. 在仓库 Settings → Actions → General 勾选 "Allow all actions"
+#   3. 手动触发: Actions → "Build Mobile Tweak" → Run workflow
+#   4. 或 push 到 mobile/ 目录自动触发
+#   5. 完成后在 Run summary → Artifacts 下载 .deb
+#
+# 免费额度: 公开仓库无限，私有仓库每月 2000 分钟
+# ============================================================
+
+name: Build Mobile Tweak
+
+on:
+  push:
+    paths:
+      - 'mobile/**'
+      - '.github/workflows/mobile-build.yml'
+  workflow_dispatch:  # 手动触发按钮
+
+permissions:
+  contents: read
+
+jobs:
+  build:
+    runs-on: macos-14  # M1 Pro, Xcode 15, iOS 17 SDK, arm64
+    timeout-minutes: 25
+
+    steps:
+      - name: Checkout source
+        uses: actions/checkout@v4
+
+      - name: Show environment
+        run: |
+          echo "=== macOS ==="
+          sw_vers
+          echo "=== Xcode ==="
+          xcode-select -p
+          xcrun --show-sdk-path --sdk iphoneos
+          echo "=== Architecture ==="
+          uname -m
+
+      - name: Install Theos
+        run: |
+          # Theos 的标准安装脚本，会自动装到 /opt/theos
+          git clone --depth=1 https://github.com/theos/theos.git /opt/theos
+          export THEOS=/opt/theos
+          echo "THEOS=$THEOS" >> $GITHUB_ENV
+          ls $THEOS/makefiles/common.mk && echo "✅ Theos 安装成功"
+
+      - name: Install Substrate
+        run: |
+          # Theos 构建时需要 substrate 头文件 / 库
+          # 在 macOS runner 上用 brew 装 (libsubstrate 不存在，但我们用的是 libsubstitute 的 headers 兼容层)
+          # 更简单的方式: 从 theos 的官方 prebuilt substrate 拉取
+          SUBSTRATE_DIR=/opt/theos/vendor/substrate
+          mkdir -p $SUBSTRATE_DIR
+          cd /tmp
+          curl -fsSL -o substrate.zip https://github.com/theos/libsubstrate/archive/refs/heads/master.zip
+          unzip -q substrate.zip
+          cp -R libsubstrate-master/* $SUBSTRATE_DIR/
+          ls $SUBSTRATE_DIR/
+
+      - name: Download arm64 device WebRTC.framework
+        run: |
+          cd mobile/TJRealtimeBridge
+          mkdir -p vendor
+          cd vendor
+          echo "=== 下载 WebRTC.xcframework.zip ==="
+          curl -fSL -o WebRTC.xcframework.zip \
+            "https://github.com/stasel/WebRTC/releases/download/159.0.0/WebRTC-M159.xcframework.zip"
+          echo "=== 解压 ==="
+          unzip -q WebRTC.xcframework.zip
+          echo "=== 内容 ==="
+          ls WebRTC.xcframework/
+          echo "=== 从 xcframework 提取 arm64 device → WebRTC.framework ==="
+          # xcframework 目录结构: WebRTC.xcframework/ios-arm64/WebRTC.framework
+          # Theos 需要的是单独的 WebRTC.framework (非 xcframework)
+          DEVICE_DIR=$(ls -d WebRTC.xcframework/ios-arm64 2>/dev/null || ls -d WebRTC.xcframework/ios-arm64_* 2>/dev/null | head -1)
+          echo "DEVICE_DIR=$DEVICE_DIR"
+          if [ -d "$DEVICE_DIR/WebRTC.framework" ]; then
+            cp -R "$DEVICE_DIR/WebRTC.framework" ./WebRTC.framework
+          else
+            echo "❌ 找不到 arm64 device 目录，xcframework 内容:"
+            find WebRTC.xcframework -maxdepth 2 -type d
+            exit 1
+          fi
+          echo "=== 验证架构 ==="
+          lipo -archs WebRTC.framework/WebRTC
+          echo "✅ WebRTC.framework 就绪"
+
+      - name: Build TJRealtimeBridge tweak
+        run: |
+          export THEOS=/opt/theos
+          export THEOS_PLATFORM_DEB_COMPRESSION_TYPE=gzip  # 避免 lzma/xz 缺失
+          echo "=== cd mobile/TJRealtimeBridge ==="
+          cd mobile/TJRealtimeBridge
+          ls -la
+          make clean
+          make package 2>&1 | tail -40
+          echo "=== 产物 ==="
+          find packages -name "*.deb" -o -name "*.dylib" 2>/dev/null
+
+      - name: Build TJRealtimeBridgePrefs bundle
+        run: |
+          export THEOS=/opt/theos
+          export THEOS_PLATFORM_DEB_COMPRESSION_TYPE=gzip
+          cd mobile/TJRealtimeBridgePrefs
+          make clean
+          make package 2>&1 | tail -40
+          echo "=== 产物 ==="
+          find packages -name "*.deb" 2>/dev/null
+
+      - name: Upload TJRealtimeBridge.deb
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: TJRealtimeBridge-deb
+          path: mobile/TJRealtimeBridge/packages/*.deb
+          if-no-files-found: warn
+
+      - name: Upload TJRealtimeBridgePrefs.deb
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: TJRealtimeBridgePrefs-deb
+          path: mobile/TJRealtimeBridgePrefs/packages/*.deb
+          if-no-files-found: warn
+
+      - name: Upload .dylib (for manual install)
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: TJRealtimeBridge-dylib
+          path: mobile/TJRealtimeBridge/.theos/obj/debug/TJRealtimeBridge.dylib
+          if-no-files-found: warn

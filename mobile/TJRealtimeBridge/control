@@ -1,0 +1,9 @@
+Package: cn.tujiang.tjrealtimebridge
+Name: 图匠 TJRealtimeBridge
+Version: 0.1.1
+Architecture: iphoneos-arm64
+Description: 图匠 LIVE LASER STUDIO LAN WebRTC video and PCM bridge (opt-in).
+Maintainer: TuJiang
+Author: TuJiang
+Section: Tweaks
+Depends: mobilesubstrate, preferenceloader

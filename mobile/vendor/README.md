@@ -1,0 +1,1 @@
+Place a device-compatible arm64 `WebRTC.framework` here before building the Theos tweak. The framework binary is intentionally not redistributed in this source package; use a trusted official WebRTC build and comply with its license and patent notices. Do not use a simulator-only framework.

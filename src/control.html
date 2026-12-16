@@ -1,0 +1,352 @@
+﻿<!doctype html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8">
+  <meta http-equiv="Content-Security-Policy" content="default-src 'self'; style-src 'self' 'unsafe-inline'; script-src 'self'; media-src 'self' file: blob:; img-src 'self' data: blob: file: https://*.tiktokcdn.com https://*.tiktokcdn-us.com https://*.tiktokcdn-eu.com;">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>图匠激光投影互动</title>
+  <link rel="stylesheet" href="control.css">
+</head>
+<body data-view="stage">
+  <div class="app-shell">
+    <aside class="sidebar">
+      <div class="brand-mark" aria-hidden="true"><img src="../assets/pig-avatar-circle.png" alt="图匠"></div>
+      <div class="brand-name">图匠 <span>激光投影互动</span></div>
+      <div class="brand-sub">直播互动引擎</div>
+      <nav aria-label="控制台功能导航">
+        <div class="nav-group">
+          <div class="nav-group-title">舞台与互动</div>
+          <button type="button" class="nav-item active" data-view="stage" title="舞台控制" aria-current="page"><b class="ui-icon" aria-hidden="true"><svg viewBox="0 0 24 24"><rect x="4" y="3" width="16" height="18" rx="2"/><path d="M9 3v18M4 9h5M4 15h5"/></svg></b><span class="nav-label">舞台控制</span></button>
+          <button type="button" class="nav-item" data-view="laser" title="激光效果"><b class="ui-icon" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="M12 2v5M12 17v5M4.93 4.93l3.54 3.54m7.06 7.06 3.54 3.54M2 12h5m10 0h5M4.93 19.07l3.54-3.54m7.06-7.06 3.54-3.54"/><circle cx="12" cy="12" r="3"/></svg></b><span class="nav-label">激光效果</span></button>
+          <button type="button" class="nav-item" data-view="rules" title="互动规则"><b class="ui-icon" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="M5 4h14v16H5zM8 8h8M8 12h5M8 16h3"/><path d="m15 15 1.5 1.5L20 13"/></svg></b><span class="nav-label">互动规则</span></button>
+          <button type="button" class="nav-item" data-view="voice" title="语音播报"><b class="ui-icon" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="M11 5 6 9H3v6h3l5 4z"/><path d="M15 9a4 4 0 0 1 0 6M18 6a8 8 0 0 1 0 12"/></svg></b><span class="nav-label">语音播报</span></button>
+        </div>
+        <div class="nav-group">
+          <div class="nav-group-title">直播与输出</div>
+          <button type="button" class="nav-item" data-view="lan" title="手机局域网推流"><b class="ui-icon" aria-hidden="true"><svg viewBox="0 0 24 24"><rect x="7" y="2" width="10" height="20" rx="2"/><path d="M10 5h4M11 18h2M3 8l2 2-2 2M21 8l-2 2 2 2"/></svg></b><span class="nav-label">手机局域网推流</span></button>
+        </div>
+      </nav>
+      <div class="sidebar-bottom"><span class="dot"></span><span class="sidebar-version" id="sidebarVersion">图匠舞台引擎</span></div>
+    </aside>
+
+    <main class="main-content">
+      <header class="topbar">
+        <div class="topbar-title"><div class="eyebrow">控制中心 / 01</div><h1>舞台控制台</h1><p>集中管理舞台、互动与直播输出，独立窗口负责实时渲染。</p></div>
+        <div class="top-actions"><div class="release-actions"><button type="button" class="btn btn-soft btn-mini release-button" id="announcementButton" title="查看软件公告"><svg class="button-icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 5h16v14H4z"/><path d="M8 9h8M8 13h5"/></svg><span>公告</span><i class="release-dot" id="announcementDot" hidden></i></button><button type="button" class="btn btn-soft btn-mini release-button" id="updateButton" title="检查软件更新"><svg class="button-icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M20 12a8 8 0 1 1-2.6-5.9"/><path d="M20 4v5h-5"/></svg><span id="updateButtonLabel">检查更新</span></button></div><div class="status-pill"><span class="dot"></span><span id="stageStatus">舞台未启动</span></div><button type="button" class="btn btn-primary" id="openStage"><svg class="button-icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M7 17 17 7M7 7h10v10"/></svg><span class="button-label">启动独立舞台</span></button></div>
+      </header>
+
+      <section class="workspace">
+        <div class="view-column">
+          <div class="view-panel" data-view-panel="stage">
+            <section class="panel stage-panel">
+              <div class="panel-heading"><div><span class="section-kicker">舞台输出</span><h2>9:16 独立舞台</h2></div><span class="tag tag-live">单画面渲染</span></div>
+              <div class="stage-preview-toolbar"><span>实时画面与布局定位</span><div class="segmented preview-mode-group" id="previewModeGroup" role="group" aria-label="舞台预览模式"><button type="button" data-value="preview" class="selected" aria-pressed="true">实时预览</button><button type="button" data-value="editor" aria-pressed="false">布局编辑</button></div></div>
+              <div class="stage-live-preview-wrap" id="stageLivePreviewWrap">
+                <img id="stageLivePreview" alt="9比16独立舞台实时预览" hidden>
+                <div class="stage-preview-placeholder" id="stagePreviewPlaceholder"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="6" y="2" width="12" height="20" rx="2"/><path d="M9 6h6M9 18h6M10 10l4 2-4 2z"/></svg><strong>独立舞台未启动</strong><small>启动后，这里将显示实时渲染画面</small></div>
+                <span class="live-badge" id="stageLiveBadge" hidden><i></i>实时</span>
+              </div>
+              <div class="stage-layout-editor-pane" id="stageLayoutEditorPane" hidden>
+                <div class="editor-layout">
+                  <div class="preview-wrap" id="stageLayoutEditor" aria-label="9比16舞台布局编辑器">
+                    <video id="layoutBgVideo" class="layout-bg-media" muted loop playsinline hidden></video>
+                    <img id="layoutBgImage" class="layout-bg-media" alt="当前背景画面" hidden>
+                    <svg id="layoutSvg" viewBox="0 0 360 640" role="img" aria-label="拖动文字目标点和激光光源点来调整舞台位置">
+                      <defs>
+                        <linearGradient id="editorBg" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#171d2a"/><stop offset=".55" stop-color="#101521"/><stop offset="1" stop-color="#080b12"/></linearGradient>
+                        <radialGradient id="editorGlow"><stop offset="0" stop-color="#a895ff" stop-opacity=".22"/><stop offset="1" stop-color="#a895ff" stop-opacity="0"/></radialGradient>
+                        <filter id="editorSoft"><feGaussianBlur stdDeviation="8"/></filter>
+                      </defs>
+                      <rect x="1" y="1" width="358" height="638" rx="13" fill="url(#editorBg)"/>
+                      <ellipse cx="180" cy="278" rx="160" ry="170" fill="url(#editorGlow)"/>
+                      <path d="M20 530 Q180 475 340 530" stroke="#333c50" stroke-width="1" fill="none" stroke-dasharray="4 7"/>
+                      <path d="M180 24V616 M20 320H340" stroke="#ffffff" stroke-opacity=".07" stroke-dasharray="3 8"/>
+                      <g id="editorRays" opacity=".55"><path id="editorRayA" d="" stroke="#9c8cff" stroke-width="2"/><path id="editorRayB" d="" stroke="#53d9ff" stroke-width="2"/><path id="editorRayC" d="" stroke="#ff79c8" stroke-width="2"/></g>
+                      <image id="editorLightImage" x="0" y="0" width="0" height="0" opacity="0" preserveAspectRatio="xMidYMid meet"/>
+                      <g id="editorTextTarget" class="editor-handle" tabindex="0" role="button" aria-label="拖动调整文字位置"><rect id="editorTextFrame" x="66" y="250" width="228" height="48" rx="9" fill="#ffffff" fill-opacity=".08" stroke="#d7d0ff" stroke-opacity=".85" stroke-dasharray="5 4"/><text id="editorTextSample" x="180" y="280" text-anchor="middle" fill="#f6f2ff" font-size="29" font-weight="700">文字预览</text><text id="editorTextHint" x="180" y="312" text-anchor="middle" fill="#b9b1d9" font-size="10">实际打印大小 · 拖动调整</text><circle id="editorTextDot" cx="180" cy="250" r="5" fill="#d6caff"/></g>
+                      <g id="editorSource" class="editor-handle" tabindex="0" role="button" aria-label="拖动调整激光光源位置"><circle cx="54" cy="557" r="23" fill="#a58dff" fill-opacity=".13" filter="url(#editorSoft)"/><circle cx="54" cy="557" r="9" fill="#c7baff" fill-opacity=".22" stroke="#c7baff" stroke-width="1.5"/><circle cx="54" cy="557" r="3" fill="#fff"/><text x="54" y="590" text-anchor="middle" fill="#b9b1d9" font-size="10">光源</text></g>
+                    </svg>
+                  </div>
+                  <div class="editor-help"><div class="editor-coordinates"><span>文字横向 <b id="editorTextX">50%</b></span><span>文字纵向 <b id="editorTextY">43%</b></span><span>光源横向 <b id="editorOriginX">15%</b></span><span>光源纵向 <b id="editorOriginY">87%</b></span></div></div>
+                </div>
+              </div>
+              <div class="stage-actions"><button type="button" class="btn btn-soft" id="closeStage">关闭独立舞台</button><label class="check-row"><input type="checkbox" id="alwaysOnTop"><span>舞台窗口置顶</span></label><label class="check-row"><input type="checkbox" id="standbyAlways"><span>待机常亮预览</span></label></div>
+            </section>
+
+            <section class="panel background-panel">
+              <div class="panel-heading"><div><span class="section-kicker">背景设置</span><h2>背景视频</h2></div><span class="tag">本地素材</span></div>
+              <div class="media-row"><div class="media-icon"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="4" width="18" height="16" rx="2"/><path d="m10 8 6 4-6 4z"/></svg></div><div class="media-info"><strong id="backgroundName">尚未选择背景视频</strong><span>支持常见视频格式 · 选择后可在布局编辑器预览位置</span></div><button type="button" class="btn btn-outline" id="selectBackground">选择视频</button></div>
+              <div class="mode-row"><label class="radio-card selected"><input type="radio" name="bgMode" value="video" checked><span><b>完整舞台</b><small>背景视频 + 激光 + 文字</small></span></label><label class="radio-card"><input type="radio" name="bgMode" value="transparent"><span><b>透明叠加</b><small>仅激光和文字，供直播软件叠加</small></span></label></div>
+            </section>
+            <section class="panel light-image-panel">
+              <div class="panel-heading"><div><span class="section-kicker">光源外观</span><h2>光源图片</h2></div><span class="tag">替换激光灯</span></div>
+              <div class="media-row"><div class="media-icon"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="4" width="18" height="16" rx="2"/><circle cx="9" cy="10" r="2"/><path d="m5 18 5-5 3 3 3-3 3 3"/></svg></div><div class="media-info"><strong id="lightImageName">尚未选择光源图片</strong><span>图片叠加在光源位置，可在舞台窗口里直接拖动、滚轮缩放</span></div><button type="button" class="btn btn-outline" id="selectLightImage">选择图片</button><button type="button" class="btn btn-soft" id="clearLightImage">清除</button></div>
+              <div class="field-group"><label class="field-title">图片显示</label><div class="range-row"><label>缩放 <output id="lightImageScaleValue">100%</output><input id="lightImageScale" type="range" min="20" max="300" value="100"></label><label>亮度 <output id="lightImageBrightnessValue">100%</output><input id="lightImageBrightness" type="range" min="20" max="200" value="100"></label></div><div class="range-row"><label>与背景融合 <output id="lightImageOpacityValue">100%</output><input id="lightImageOpacity" type="range" min="0" max="100" value="100"></label><label>水平位置 <output id="lightImageXValue">15%</output><input id="lightImageX" type="range" min="0" max="100" value="15"></label></div><div class="range-row"><label>垂直位置 <output id="lightImageYValue">87%</output><input id="lightImageY" type="range" min="0" max="100" value="87"></label><label class="btn-row-label">位置跟随光源<button type="button" class="btn btn-soft" id="resetLightImagePos">回到光源</button></label></div></div>
+            </section>
+          </div>
+
+          <div class="view-panel" data-view-panel="laser" hidden>
+            <div class="laser-layout">
+            <section class="panel settings-panel">
+              <div class="panel-heading"><div><span class="section-kicker">激光引擎</span><h2>激光与文字</h2></div><span class="live-indicator">● 就绪</span></div>
+              <div class="field-group"><label class="field-title">激光发射方向</label><div class="segmented" id="originGroup"><button type="button" data-value="left" class="selected">左下角</button><button type="button" data-value="right">右下角</button><button type="button" data-value="both">双侧发射</button></div></div>
+              <div class="field-group"><label class="field-title">光束颜色</label><div class="color-grid" id="colorGroup">
+                <button type="button" data-value="rainbow" class="color-choice selected"><i class="swatch rainbow"></i><span>七彩渐变</span></button>
+                <button type="button" data-value="scanCycle" class="color-choice"><i class="swatch rainbow"></i><span>扫描换色</span></button>
+                <button type="button" data-value="red" class="color-choice"><i class="swatch red"></i><span>烈焰红</span></button>
+                <button type="button" data-value="blue" class="color-choice"><i class="swatch blue"></i><span>冰川蓝</span></button>
+                <button type="button" data-value="purple" class="color-choice"><i class="swatch purple"></i><span>梦幻紫</span></button>
+                <button type="button" data-value="green" class="color-choice"><i class="swatch green"></i><span>荧光绿</span></button>
+                <button type="button" data-value="pink" class="color-choice"><i class="swatch pink"></i><span>玫瑰粉</span></button>
+                <button type="button" data-value="gold" class="color-choice"><i class="swatch gold"></i><span>香槟金</span></button>
+                <button type="button" data-value="custom" class="color-choice"><i class="swatch custom"></i><span>自定义</span></button>
+              <div class="custom-color-row" id="customColorsRow">
+                <div class="color-row-labels">
+                  <span>自定义颜色（可多选）</span>
+                  <label class="check-row"><input type="checkbox" id="autoColorCycle"><span>事件间自动轮换颜色</span></label>
+                </div>
+                <div class="color-row-controls">
+                  <div class="palette-wrap"><div class="palette-list" id="customPaletteList"><input type="color" class="custom-color" value="#4de7ff"><input type="color" class="custom-color" value="#a47cff"></div><button type="button" class="palette-add" id="customPaletteAdd" title="添加颜色">+</button></div>
+                </div>
+              </div>
+              <div class="custom-color-row" id="scanColorsRow" hidden>
+                <div class="color-row-labels"><span>换色顺序</span></div>
+                <div class="color-row-controls">
+                  <div class="palette-wrap"><div class="palette-list" id="scanPaletteList"><input type="color" class="scan-color" value="#54e7a1"><input type="color" class="scan-color" value="#49cfff"><input type="color" class="scan-color" value="#a47cff"><input type="color" class="scan-color" value="#ff75c9"><input type="color" class="scan-color" value="#ffd27b"><input type="color" class="scan-color" value="#ff405d"></div><button type="button" class="palette-add" id="scanPaletteAdd" title="添加颜色">+</button></div>
+                </div>
+              </div>
+              <div class="field-group"><label class="field-title">文字外观</label><div class="two-col"><label>字体大小 <output id="fontSizeValue">76 像素</output><input id="fontSize" type="range" min="36" max="120" value="76"></label><label>文字颜色<output>跟随激光颜色</output></label></div></div>
+              <div class="field-group"><label class="field-title">激光参数</label><div class="range-row"><label>光束数量 <output id="beamCountValue">18</output><input id="beamCount" type="range" min="6" max="36" value="18"></label><label>扩散角度 <output id="fanAngleValue">34°</output><input id="fanAngle" type="range" min="12" max="70" value="34"></label><label>光束宽度 <output id="beamWidthValue">34</output><input id="beamWidth" type="range" min="8" max="70" value="34"></label><label>光晕强度 <output id="glowValue">80%</output><input id="glow" type="range" min="0" max="100" value="80"></label><label>体积雾化 <output id="beamFogValue">68%</output><input id="beamFog" type="range" min="0" max="100" value="68"></label><label>模糊柔和度 <output id="beamSoftValue">45%</output><input id="beamSoft" type="range" min="0" max="100" value="45"></label></div></div>
+              <div class="field-group"><label class="field-title">动画时间</label><div class="range-row"><label>逐字扫描速度 <output id="scanSpeedValue">80 毫秒/字</output><input id="scanSpeed" type="range" min="25" max="220" value="80"></label><label>激光停留 <output id="laserHoldValue">1.5 秒</output><input id="laserHold" type="range" min="0" max="8" step="0.5" value="1.5"></label><label>文字停留 <output id="textHoldValue">5 秒</output><input id="textHold" type="range" min="1" max="20" step="0.5" value="5"></label><label>淡出时间 <output id="fadeTimeValue">0.7 秒</output><input id="fadeTime" type="range" min="0.2" max="3" step="0.1" value="0.7"></label></div></div>
+              <div class="field-group"><label class="field-title">舞台文字位置</label><div class="range-row"><label>水平位置 <output id="textXValue">50%</output><input id="textX" type="range" min="15" max="85" value="50"></label><label>垂直位置 <output id="textYValue">43%</output><input id="textY" type="range" min="18" max="72" value="43"></label></div></div>
+              <div class="field-group"><label class="field-title">待机占位文字</label><label>无节目时显示的文字<input id="standbyText" type="text" maxlength="24" placeholder="例如 图匠 LIVE"></label><p class="queue-note">留空则舞台不显示占位文字和待机光束。</p></div>
+              <div class="field-group"><label class="field-title">光源位置（可在舞台布局编辑器中直接拖动）</label><div class="segmented origin-edit-group" id="originEditGroup"><button type="button" data-value="left" class="selected">编辑左侧光源</button><button type="button" data-value="right">编辑右侧光源</button></div><div class="range-row source-ranges"><label>光源水平位置 <output id="originXValue">15%</output><input id="originX" type="range" min="0" max="100" value="15"></label><label>光源垂直位置 <output id="originYValue">87%</output><input id="originY" type="range" min="55" max="100" value="87"></label></div></div>
+            </section>
+            <aside class="laser-preview-rail">
+              <section class="panel laser-preview-panel">
+                <div class="panel-heading"><div><span class="section-kicker">实时预览</span><h2>调整即刻生效</h2></div><span class="tag tag-live">实时</span></div>
+                <div class="stage-live-preview-wrap laser-live-preview" id="laserLivePreviewWrap">
+                  <img id="laserLivePreview" alt="激光效果实时预览" hidden>
+                  <div class="stage-preview-placeholder" id="laserPreviewPlaceholder"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="6" y="2" width="12" height="20" rx="2"/><path d="M9 6h6M9 18h6M10 10l4 2-4 2z"/></svg><strong>独立舞台未启动</strong><small>启动舞台后，调整参数即可实时预览</small></div>
+                  <span class="live-badge" id="laserLiveBadge" hidden><i></i>实时</span>
+                </div>
+              </section>
+            </aside>
+            <section class="panel fireworks-panel">
+              <div class="panel-heading"><div><span class="section-kicker">特效 / 烟花</span><h2>烟花特效</h2></div><span class="tag">独立开关</span></div>
+              <div class="rules-toggles"><label class="check-row"><input type="checkbox" id="fireworksEnabled"><span>启用烟花特效（收到礼物时自动绽放）</span></label><label class="check-row"><input type="checkbox" id="fireworksSound" checked><span>播放真实烟花音效（上升哨音 + 爆炸声）</span></label></div>
+              <div class="field-group"><label class="field-title">上升光与位置</label><div class="custom-color-row"><div class="color-row-labels"><span>光的颜色（可多选）</span></div><div class="color-row-controls"><div class="palette-wrap"><div class="palette-list" id="fwColorList"><input type="color" class="fw-color" value="#ffd27b"><input type="color" class="fw-color" value="#ff75c9"><input type="color" class="fw-color" value="#a47cff"></div><button type="button" class="palette-add" id="fwColorAdd" title="添加颜色">+</button></div><button type="button" class="btn btn-soft btn-mini" id="fireworksTest" style="margin-left:8px">试放烟花</button></div></div><label class="fw-position-field">烟花左右位置 <output id="fireworksOriginXValue">50%</output><div class="fw-position-track" aria-hidden="true"><span class="fw-position-dot" id="fireworksPositionDot"></span></div><input id="fireworksOriginX" type="range" min="0" max="100" value="50"></label><div class="range-row"><label>上升距离 <output id="fireworksRiseHeightValue">62%</output><input id="fireworksRiseHeight" type="range" min="20" max="90" value="62"></label></div></div>
+              <div class="field-group"><label class="field-title">绽放圆环</label><div class="range-row"><label>圆的数量 <output id="fireworksCircleCountValue">8 个</output><input id="fireworksCircleCount" type="range" min="4" max="16" step="2" value="8"></label><label>圆的大小 <output id="fireworksCircleSizeValue">100%</output><input id="fireworksCircleSize" type="range" min="40" max="180" value="100"></label><label>扩散半径 <output id="fireworksBurstRadiusValue">32%</output><input id="fireworksBurstRadius" type="range" min="10" max="48" value="32"></label><label>描边粗细 <output id="fireworksStrokeWidthValue">3</output><input id="fireworksStrokeWidth" type="range" min="0" max="10" step="1" value="3"></label></div><div class="custom-color-row"><div class="color-row-labels"><span>描边颜色</span></div><div class="color-row-controls"><input type="color" id="fireworksStrokeColor" value="#ffffff" style="width:34px;height:34px;border-radius:50%;border:2px solid #3d4a62;cursor:pointer"></div></div><p class="queue-note">圆内交替显示送礼用户的真实头像与礼物真实图标，向外扩散后缩小消失；没有拿到图标时自动用占位图形代替。</p></div>
+            </section>
+            </div>
+          </div>
+
+          <div class="view-panel" data-view-panel="rules" hidden>
+            <section class="panel interaction-panel">
+              <div class="panel-heading"><div><span class="section-kicker">互动规则</span><h2>礼物特效与专属音色</h2></div><span class="tag tag-live">规则引擎</span></div>
+              <p class="rules-intro">礼物可绑定舞台效果与播报音色；指定用户可绑定专属音色，优先级最高。</p>
+              <div class="rule-editor"><b>礼物特效规则</b><div class="rule-form"><label>礼物名称（可留空）<input id="giftRuleName" type="text" maxlength="64" placeholder="例如 Rose；只按价格时可留空"></label><label>绑定播报音色<select id="giftRuleVoice"><option value="">使用自动语言路由</option></select></label><label>价格区间（钻石）<div class="rule-price-row"><input id="giftRuleDiamondMin" type="number" min="0" max="100000000" placeholder="最低"><span>—</span><input id="giftRuleDiamondMax" type="number" min="0" max="100000000" placeholder="最高，0 不限"></div></label><label>舞台效果<select id="giftRuleEffect"><option value="standard">标准效果</option><option value="rainbow">七彩渐变</option><option value="dual">双侧汇聚</option><option value="burst">强力爆发</option><option value="gold">香槟金</option><option value="pink">玫瑰粉</option><option value="calm">柔和光束</option></select></label><label>用户名前图标<button type="button" class="rule-icon-button" id="giftRuleIconButton"><span class="rule-icon-preview" id="giftRuleIconPreview"></span><b id="giftRuleIconLabel">不使用图标</b><span class="rule-icon-arrow">选择</span></button></label><label>打印完成后停留（秒）<input id="giftRuleHold" type="number" min="0" max="60" step="0.5" placeholder="留空跟随全局"></label><label>闪动时长（秒）<input id="giftRuleBlink" type="number" min="0" max="60" step="0.5" placeholder="0 = 不闪动"></label><button type="button" class="btn btn-primary" id="saveGiftRule">添加这条规则</button><p class="queue-note">可添加多条规则：不同价格区间、不同礼物各一条，命中后分别生效。</p></div><div id="giftRuleList" class="rule-list"><div class="rule-empty">尚未添加规则。</div></div></div>
+              <div class="rule-editor"><b>大礼物插队</b><div class="rules-toggles"><label class="check-row"><input type="checkbox" id="bigGiftPriorityEnabled" checked><span>启用大礼物插队</span></label></div><label class="big-gift-threshold">礼物价值不低于 <input id="bigGiftThreshold" type="number" min="0" max="100000000" step="10" value="500"> 钻石</label><p class="queue-note">大礼物会排到普通礼物之前，但不会打断当前正在打印的内容；当前文字打完后立即播放。</p></div>
+              <div class="rule-editor"><b>用户专属音色</b><div class="rule-form user-rule-form"><label>匹配字段<select id="userRuleKeyType"><option value="uniqueId">TikTok 用户名</option><option value="userId">用户编号</option><option value="username">显示昵称</option></select></label><label>用户标识<input id="userRuleKey" type="text" maxlength="96" placeholder="例如 creator_name"></label><label>专属播报音色<select id="userRuleVoice"><option value="">选择已配置音色</option></select></label><button type="button" class="btn btn-primary" id="saveUserRule">绑定用户音色</button></div><div id="userRuleList" class="rule-list"><div class="rule-empty">尚未绑定用户专属音色。</div></div></div>
+              <div class="rules-toggles"><label class="check-row"><input type="checkbox" id="showUserAvatar"><span>舞台文字上方显示用户头像</span></label><label class="check-row"><input type="checkbox" id="eventHistoryEnabled" checked><span>保存本地礼物 / 评论历史</span></label></div>
+            </section>
+          </div>
+
+          <div class="view-panel" data-view-panel="voice" hidden>
+            <section class="panel voice-panel">
+              <div class="panel-heading"><div><span class="section-kicker">语音播报</span><h2>直播语音播报</h2></div><span class="tag tag-live" id="voiceEngineBadge">本地语音合成</span></div>
+              <div class="voice-topline"><label class="check-row voice-auto"><input type="checkbox" id="autoSpeak"><span>送礼后自动语音播报</span></label><label class="check-row voice-auto"><input type="checkbox" id="autoSpeakComments"><span>评论也自动播报</span></label><span class="voice-count" id="voiceCount">已配置 20 / 20 个音色</span></div>
+              <div class="voice-grid voice-main-grid"><label>播报音色<select id="voiceProfileSelect"></select></label><label>播报内容<select id="speechTextMode"><option value="displayText">舞台显示文字（评论优先，否则用户名）</option><option value="username">只播报用户名</option><option value="comment">只播报评论（无评论时用户名）</option><option value="giftTemplate">使用礼物播报模板</option></select></label></div>
+              <div class="voice-sample-row"><label>试听文字<textarea id="voiceSampleText" rows="2" maxlength="220">你好，欢迎来到我的直播间，感谢你的支持！</textarea></label><div class="voice-actions"><button type="button" class="btn btn-primary" id="previewVoice"><svg class="button-icon" viewBox="0 0 24 24" aria-hidden="true"><path d="m9 6 10 6-10 6z"/></svg><span class="button-label">试听音色</span></button><button type="button" class="btn btn-outline" id="stopVoice">停止语音</button></div></div>
+              <div class="voice-ranges voice-main-ranges"><label>语速 <output id="voiceRateValue">1.00</output><input id="voiceRate" type="range" min="0.65" max="1.5" step="0.05" value="1"></label><label>人声音量 <output id="voiceVolumeValue">92%</output><input id="voiceVolume" type="range" min="10" max="100" step="1" value="92"></label></div>
+              <div class="voice-status" id="voiceStatus" aria-live="polite">检查本地智能语音引擎状态。</div>
+              <details class="details-card voice-advanced">
+                <summary><span><b>高级设置</b><small>语言路由、播报模板、音调与音色包管理</small></span></summary>
+                <div class="details-stack voice-advanced-body">
+                  <div class="voice-engine-bar"><div><b>本地智能语音引擎</b><span id="voiceEngineStatus">正在检查本地模型…</span></div><div class="voice-engine-actions"><button type="button" class="btn btn-soft btn-mini" id="refreshVoiceEngine">检查引擎</button><button type="button" class="btn btn-outline btn-mini" id="installVoiceEngine">启动 / 检查内置语音引擎</button></div></div>
+                  <div class="voice-cache-bar"><div><b>本地语音缓存</b><span id="voiceCacheStatus">正在读取缓存状态…</span></div><label class="check-row"><input type="checkbox" id="speechCacheEnabled" checked><span>启用缓存</span></label><button type="button" class="btn btn-soft btn-mini" id="clearVoiceCache">清空缓存</button></div>
+                  <div class="voice-grid"><label>语音语言模式<select id="speechLanguageMode"><option value="auto">自动识别评论语言并匹配音色</option><option value="fixed">固定使用当前语音包</option></select></label><label>自动匹配声音性别<select id="speechVoiceGender"><option value="female">优先女声</option><option value="male">优先男声</option><option value="active">跟随当前音色性别</option></select></label></div>
+                  <details class="details-card voice-route-details"><summary><span><b>语言专属音色</b><small>为每种语言指定固定音色，留空时自动匹配</small></span></summary><div class="voice-route-panel"><div class="voice-route-grid"><label>英语<select id="routeVoiceEn"></select></label><label>普通话<select id="routeVoiceZh"></select></label><label>日语<select id="routeVoiceJa"></select></label><label>西班牙语<select id="routeVoiceEs"></select></label><label>印地语<select id="routeVoiceHi"></select></label><label>意大利语<select id="routeVoiceIt"></select></label><label>巴西葡萄牙语<select id="routeVoicePt"></select></label></div></div></details>
+                  <label class="voice-template-label">礼物播报模板 <small>可用变量：{user} 用户名、{gift} 礼物名、{count} 数量、{comment} 评论、{text} 舞台文字</small><input id="speechTemplate" type="text" maxlength="180" value="{text}" placeholder="例如：感谢 {user} 送出的 {gift}"></label>
+                  <label class="voice-template-label">送礼感谢语 <small>送礼时自动播报，可用变量：{user} 用户名、{gift} 礼物名、{count} 数量</small><input id="giftThanksTemplate" type="text" maxlength="180" placeholder="感谢{user}送出的{gift}！"></label>
+                  <label class="check-row voice-auto"><input type="checkbox" id="giftThanksEnabled" checked><span>启用送礼感谢语（开启自动播报后生效）</span></label>
+                  <div class="voice-editor">
+                    <div class="voice-editor-head"><div><b id="voiceEditorTitle">英语女声 · 音色 1</b><small id="voiceEditorMeta">本地智能音色</small></div><div class="voice-editor-actions"><span class="tag tag-live" id="voiceDefaultBadge" hidden>默认语音</span><button type="button" class="btn btn-soft btn-mini" id="refreshVoices">刷新系统音色</button></div></div>
+                    <div class="voice-grid"><label>音色包名称<input id="voiceProfileLabel" type="text" maxlength="40"></label><label>语音引擎<select id="voiceProviderSelect"><option value="kokoro">本地智能神经网络（Kokoro）</option><option value="system">系统语音（备用）</option></select></label></div>
+                    <div class="voice-grid" id="neuralVoiceRow"><label>独立音色<select id="neuralVoiceSelect"></select></label><label>语言 / 地区<input id="neuralVoiceLanguage" type="text" readonly></label></div>
+                    <div class="voice-grid" id="systemVoiceRow" hidden><label>绑定系统声音<select id="systemVoiceSelect"><option value="">正在读取系统音色…</option></select></label><div class="voice-provider-hint">系统音色数量取决于系统已安装的语音包。</div></div>
+                    <div class="voice-slots" id="voiceSlotSummary"></div>
+                    <div class="voice-ranges"><label>语调 <output id="voicePitchValue">1.00</output><input id="voicePitch" type="range" min="0.5" max="2" step="0.05" value="1"></label><label>环境融合 / 混响 <output id="voiceFusionValue">35%</output><input id="voiceFusion" type="range" min="0" max="100" step="1" value="35"></label></div>
+                    <div class="voice-actions"><button type="button" class="btn btn-primary" id="setDefaultVoice">设为默认语音</button><button type="button" class="btn btn-soft" id="deleteVoice">删除 / 清空音色</button></div>
+                    <p class="queue-note">音色、语速、语调、环境融合会自动保存；设为默认后会固定使用该音色，重启软件仍然生效。</p>
+                  </div>
+                  <details class="details-card voice-background-details"><summary><span><b>背景声音</b><small>背景视频音量与播报时的混音设置</small></span></summary><div class="voice-background"><label class="check-row"><input type="checkbox" id="backgroundAudioEnabled"><span>允许背景视频声音</span></label><label>背景音量 <output id="backgroundVolumeValue">22%</output><input id="backgroundVolume" type="range" min="0" max="100" value="22"></label><small>语音通过独立通道播放，播报时自动压低背景音量；主控制台不发声。</small></div></details>
+                  <div class="voice-note">本地智能音色基于 Kokoro-82M 模型，预设 20 个音色：英语男 / 女各 5 个，多语言组覆盖普通话、日语、西班牙语、印地语、意大利语、葡萄牙语。模型首次安装约需下载 142 兆字节。</div>
+                </div>
+              </details>
+            </section>
+            <section class="panel voice-broadcast-panel">
+              <div class="panel-heading"><div><span class="section-kicker">自动播报</span><h2>文字转语音列表播报</h2></div><span class="tag" id="ttsBroadcastBadge">未开启</span></div>
+              <label>播报文字（一行一条）<textarea id="ttsBroadcastText" rows="5" maxlength="4000" placeholder="欢迎来到直播间&#10;感谢大家的支持&#10;喜欢主播的点点关注"></textarea></label>
+              <div class="voice-grid">
+                <label>播放顺序<select id="ttsBroadcastRandom"><option value="true">随机播放</option><option value="false">按顺序播放</option></select></label>
+                <label>间隔方式<select id="ttsBroadcastIntervalMode"><option value="fixed">固定间隔</option><option value="random">随机间隔</option></select></label>
+                <label>固定间隔（秒）<input id="ttsBroadcastIntervalSec" type="number" min="1" max="86400" value="30"></label>
+                <label>随机最小间隔（秒）<input id="ttsBroadcastMinSec" type="number" min="1" max="86400" value="10"></label>
+                <label>随机最大间隔（秒）<input id="ttsBroadcastMaxSec" type="number" min="1" max="86400" value="30"></label>
+              </div>
+              <div class="voice-actions"><button type="button" class="btn btn-primary" id="ttsBroadcastStart">开始播报</button><button type="button" class="btn btn-soft" id="ttsBroadcastStop">停止播报</button></div>
+              <p class="queue-note" id="ttsBroadcastStatus">未开启，填写文字后点“开始播报”。</p>
+              <p class="queue-note">使用当前默认音色播报；空行会自动忽略；随机播放会先把整轮打乱，播完再重新打乱，避免连续重复。</p>
+            </section>
+          </div>
+
+          <div class="view-panel" data-view-panel="lan" hidden>
+            <section class="panel lan-pairing-panel">
+              <div class="panel-heading"><div><span class="section-kicker">手机配对</span><h2>设备 ID 配对推流</h2></div><span class="tag" id="lanPairingBadge">未启动</span></div>
+              <p class="lan-intro">手机端生成 6~8 位设备 ID，在电脑端登记后，手机点击“连接电脑”即可自动发现本机。电脑每 2 秒通过 UDP 发现端口广播，手机每 0.5 秒轮询 /cmd；开始推流后手机自动接收舞台画面并交给南风替换摄像头。</p>
+              <div class="lan-pairing-toolbar"><button type="button" class="btn btn-primary" id="lanPairingStart">启动配对服务</button><button type="button" class="btn btn-soft" id="lanPairingStop" disabled>停止配对服务</button><span class="tag" id="lanPairingStatus">未启动</span></div>
+              <div class="lan-settings-grid"><label>HTTP 端口<input id="lanPairingPort" type="number" min="1024" max="65535" value="18080"></label><label>UDP 发现端口<input id="lanPairingDiscoveryPort" type="number" min="1024" max="65535" value="18081"></label></div>
+              <div class="lan-pairing-add"><input id="lanPairingDeviceId" type="text" inputmode="numeric" maxlength="8" placeholder="手机设备 ID（6~8 位数字）"><input id="lanPairingDeviceNote" type="text" maxlength="40" placeholder="备注，例如 主播手机"><button type="button" class="btn btn-primary btn-mini" id="lanPairingAdd">添加设备</button></div>
+              <p class="queue-note" id="lanPairingHint">设备 ID 只是登记标识；协议为局域网明文，请仅在可信网络使用。</p>
+              <div class="lan-pairing-devices" id="lanPairingDevices"></div>
+            </section>
+            <section class="panel lan-panel">
+              <div class="panel-heading"><div><span class="section-kicker">手机画面桥接</span><h2>手机局域网推流 / 摄像头画面替换</h2></div><span class="tag" id="lanBadge">局域网未推流</span></div>
+              <div class="lan-flow" aria-label="局域网视频流程"><div><b>电脑独立舞台</b><small>1080 × 1920</small></div><span>→</span><div><b>H.264 / HLS</b><small>低延迟分段 /obs/index.m3u8</small></div><span>→</span><div><b>同一无线网络</b><small>局域网网页服务</small></div><span>→</span><div><b>手机接收端</b><small>替换相机采集画面</small></div></div>
+              <p class="lan-intro">电脑只编码独立 9:16 舞台窗口的最终画面；手机通过局域网读取 HLS，并由你现有的南风接收端把视频帧送入相机替换管线。主控制台不会播放或重复渲染舞台。</p>
+              <div class="lan-settings-grid"><label>服务端口<input id="lanPort" type="number" min="1024" max="65535" value="8765"></label><label>输出帧率<select id="lanFps"><option value="24">24 帧/秒</option><option value="30" selected>30 帧/秒 · 推荐</option><option value="60">60 帧/秒 · 高负载</option></select></label><label>视频码率<select id="lanBitrate"><option value="4000">4 兆 · 网络较弱</option><option value="6000">6 兆</option><option value="8000" selected>8 兆 · 高清</option><option value="12000">12 兆 · 高画质</option></select></label><label>延迟配置<select id="lanLatencyProfile"><option value="compatibility">兼容优先 · 1秒分段</option><option value="balanced" selected>均衡 · 0.75秒分段</option><option value="low-latency">低延迟优先 · 0.6秒分段（需真机确认）</option><option value="stable">稳定优先 · 1.5秒分段</option></select></label><label>视频编码器<select id="lanEncoderMode"><option value="auto" selected>自动选择 · 优先显卡</option><option value="software">处理器软件编码</option><option value="nvidia">NVIDIA 硬件编码</option><option value="intel">Intel 硬件编码</option><option value="amd">AMD 硬件编码</option></select></label></div>
+              <div class="lan-audio-settings"><label class="check-row"><input type="checkbox" id="lanSystemAudioEnabled"><span><b>同时推送电脑系统声音</b> <em class="tag tag-live">系统声音</em></span></label><label class="lan-audio-volume">系统声音推流音量 <output id="lanSystemAudioVolumeValue">80%</output><input id="lanSystemAudioVolume" type="range" min="0" max="100" step="1" value="80"></label><small>勾选后会通过 Windows 桌面音频环回采集电脑当前播放的音乐、浏览器声音及软件语音，并与舞台视频一起传到手机；不采集麦克风。会采集系统默认播放设备的混合声音，系统提示音也可能进入直播。推流过程中可以实时调整此音量；此功能仅支持 Windows 10/11。</small></div>
+              <div class="lan-actions"><button type="button" class="btn btn-primary" id="lanStart">启动局域网推流</button><button type="button" class="btn btn-soft" id="lanStop" disabled>停止推流</button><button type="button" class="btn btn-outline" id="lanRefresh">刷新网络地址</button></div>
+              <details class="details-card webrtc-details"><summary><span><b>实时传输（WebRTC）</b><small>新手机端桥接 · 局域网点对点低延迟连接</small></span></summary><div class="webrtc-box"><div class="webrtc-heading"><div><b>低延迟实时传输（WebRTC）</b><small>局域网点对点视频 + PCM 音频数据通道；需安装 TJRealtimeBridge 手机端模块。</small></div><span class="tag" id="webrtcBadge">未启动</span></div><div class="webrtc-controls"><label>信令端口<input id="webrtcPort" type="number" min="1024" max="65535" value="8766"></label><button type="button" class="btn btn-primary" id="webrtcStart">启动低延迟传输</button><button type="button" class="btn btn-soft" id="webrtcStop" disabled>停止低延迟传输</button></div><div class="webrtc-pairing-grid"><label>手机端主机地址<input id="webrtcHost" readonly placeholder="启动后生成"></label><label>配对房间<input id="webrtcRoom" readonly placeholder="启动后生成"></label><label>配对令牌<input id="webrtcToken" readonly placeholder="启动后生成"></label></div><div class="webrtc-status" id="webrtcStatus">尚未启动。HLS 兼容模式仍可独立使用。</div><p class="webrtc-note">WebRTC 使用 H.264 视频轨道与无重传音频数据通道（48 千赫双声道，约 3.1 兆比特/秒）。手机端模块需与 NanFeng 原有视频/音频 Hook 兼容；未安装或未配置 TJRealtimeBridge 时不会自动替换画面。信令仅绑定局域网使用，切勿开放公网端口。</p></div></details>
+              <details class="details-card lan-address-details"><summary><span><b>连接地址与二维码</b><small>网卡、HLS 地址、诊断页面与手机连接步骤</small></span></summary><div class="details-stack"><div class="lan-address-grid"><label>选择电脑联网网卡<select id="lanAddressSelect"><option value="">自动选择可用局域网地址</option></select></label><label>手机端填写的主机地址（不带路径）<div class="lan-copy-row"><input id="lanHostAddress" type="text" readonly placeholder="启动后显示，例如 192.168.1.20:8765"><button type="button" class="btn btn-outline btn-mini" id="lanCopyHost">复制</button></div></label><label>完整 HLS 播放地址<div class="lan-copy-row"><input id="lanPlaylistUrl" type="text" readonly placeholder="http://局域网IP:8765/obs/index.m3u8"><button type="button" class="btn btn-outline btn-mini" id="lanCopyUrl">复制</button></div></label><label>手机浏览器诊断页面<div class="lan-copy-row"><input id="lanDiagnosticsUrl" type="text" readonly placeholder="启动后生成 /diagnostics"><button type="button" class="btn btn-outline btn-mini" id="lanCopyDiagnostics">复制</button></div></label></div><div class="lan-qr-row"><div class="lan-qr-box"><img id="lanQr" alt="HLS 播放地址二维码" hidden><span id="lanQrPlaceholder">启动推流后生成二维码</span></div><div class="lan-qr-copy"><b>手机连接步骤</b><ol><li>电脑和手机连接同一个无线网络 / 局域网。</li><li>启动本机推流，复制上方主机地址。</li><li>在南风手机端的「局域网」素材源中填写主机地址，例如 <code>192.168.1.20:8765</code>。</li><li>手机端启用画面替换；电脑端保持独立舞台和局域网推流运行。</li></ol><small>二维码用于手机浏览器直接检查 HLS 地址；南风接收端的主机栏填写 地址:端口，不要把 /obs/index.m3u8 再重复输入。</small></div></div></div></details>
+              <details class="details-card lan-metrics-details"><summary><span><b>运行指标与日志</b><small>编码、分块、背压及系统声音状态</small></span></summary><div class="details-stack"><div class="lan-metrics"><div><small>推流状态</small><b id="lanStatus">尚未启动</b></div><div><small>发送数据</small><b id="lanBytes">0 兆字节</b></div><div><small>媒体分块</small><b id="lanChunks">0</b></div><div><small>视频编码器</small><b id="lanEncoder">—</b></div><div><small>分段配置</small><b id="lanSegmentProfile">—</b></div><div><small>背压 / 丢块</small><b id="lanFlow">正常</b></div><div class="lan-audio-meter-card"><small>系统声音电平</small><b id="lanAudioMeterLabel">未启用</b><div class="lan-audio-meter-track"><span id="lanAudioMeterBar"></span></div></div></div><pre class="lan-log" id="lanLog" aria-live="polite">局域网推流日志将在这里显示。</pre></div></details>
+              <details class="details-card lan-output-details"><summary><span><b>输出规格与安全说明</b><small>编码规格、延迟边界及局域网使用提示</small></span></summary><p class="lan-disclaimer">输出规格：1080×1920、H.264、HLS、默认 30 帧/秒 / 8 兆比特/秒。可选同步推送 Windows 系统声音（AAC 160 千比特/秒），关闭时仅传视频。低延迟配置将 HLS 目标分段缩短至 0.6 秒，并同步缩短舞台 MediaRecorder 分块间隔；自动优先尝试显卡 H.264 编码器。iOS / 南风播放器仍会自行缓冲，实际延迟必须在手机真机测量，不承诺零延迟。手机麦克风仍使用手机自身输入；H.264 不保留透明通道，透明舞台模式会以黑色背景输出。服务只接受本机和私有局域网地址，请勿在路由器上做公网端口映射，也不要在不可信无线网络使用。</p></details>
+            </section>
+          </div>
+        </div>
+
+        <aside class="monitor-column" aria-label="直播间监控与事件操作">
+          <section class="panel monitor-panel">
+            <div class="panel-heading"><div><span class="section-kicker">直播间监控</span><h2>直播间监控</h2></div><span class="monitor-dot" title="状态持续更新"></span></div>
+            <div class="live-login-card">
+              <div class="live-login-head"><div><b>TikTok 账号（可选）</b><small id="tikTokLoginStatus">未登录 · 可直接连接直播间，登录仅为可选账号操作</small></div><span class="tag" id="tikTokLoginBadge">未登录（可选）</span></div>
+              <div class="live-login-actions"><button type="button" class="btn btn-primary" id="tikTokLoginButton">扫码登录</button><button type="button" class="btn btn-outline btn-mini" id="tikTokLogoutButton" hidden>退出登录</button></div>
+            </div>
+            <div class="live-room-card">
+              <label class="live-room-field" for="tikLiveRoomInput"><span>主直播间 ID / 主播用户名</span><input id="tikLiveRoomInput" type="text" maxlength="120" placeholder="例如 @creator 或直播间链接" autocomplete="off" spellcheck="false"></label>
+              <label class="live-room-field" for="tikLiveSecondaryRoomInput"><span>副直播间（备用，可选）</span><input id="tikLiveSecondaryRoomInput" type="text" maxlength="120" placeholder="主直播间未开播时自动接管" autocomplete="off" spellcheck="false"></label>
+              <label class="live-room-toggle" for="tikLiveSecondaryEnabled"><input id="tikLiveSecondaryEnabled" type="checkbox"><span>启用副直播间（主直播间连接成功后自动关闭）</span></label>
+              <div class="live-room-actions"><button type="button" class="btn btn-primary" id="tikLiveConnectRoom">连接直播间</button><button type="button" class="btn btn-outline" id="tikLiveDisconnectRoom" disabled>断开监控</button></div>
+              <p class="live-room-hint" id="tikLiveSecondaryStatus">副直播间未启用。</p>
+              <p class="live-room-hint" id="tikLiveHint">登录为可选项；填好直播间 ID 直接点「连接直播间」即可在后台自动监控，礼物与评论同步进入播放队列。</p>
+            </div>
+            <div class="live-room-summary">
+              <div class="live-room-cover" id="tikLiveCoverWrap"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="4" width="18" height="16" rx="2"/><path d="m10 8 6 4-6 4z"/></svg><img id="tikLiveCover" alt="直播封面" hidden></div>
+              <div class="live-room-info"><b id="tikLiveTitle">尚未获取直播信息</b><small id="tikLiveOwner">等待连接</small><span class="live-room-state" id="tikLiveStatus">未连接</span></div>
+            </div>
+            <div class="live-metrics">
+              <div><small>当前观众</small><b id="tikLiveViewers">—</b></div><div><small>峰值观众</small><b id="tikLivePeakViewers">—</b></div>
+              <div><small>点赞</small><b id="tikLiveLikes">—</b></div><div><small>钻石</small><b id="tikLiveDiamonds">—</b></div>
+              <div><small>新增关注</small><b id="tikLiveFollows">—</b></div><div><small>分享</small><b id="tikLiveShares">—</b></div>
+              <div><small>进场</small><b id="tikLiveJoins">—</b></div><div><small>评论</small><b id="tikLiveChats">—</b></div>
+            </div>
+            <div class="live-count-row"><span>本轮礼物 <b id="tikLiveGiftCount">0</b></span><span>本轮评论 <b id="tikLiveCommentCount">0</b></span><span id="tikLiveLastEvent">等待事件</span></div>
+            <details class="details-card live-diagnostic"><summary><span><b>连接诊断</b><small>连接状态与服务日志</small></span></summary><pre class="tiklive-log" id="tikLiveLog" aria-live="polite">连接日志将在这里显示。</pre></details>
+          </section>
+
+          <section class="panel queue-panel">
+            <div class="panel-heading"><div><span class="section-kicker">播放队列</span><h2>播放队列</h2></div><span class="tag" id="queueCount">0 条等待</span></div>
+            <div id="currentEvent"></div>
+            <div class="queue-toolbar"><span id="queuePausedLabel">队列运行中</span><div><button type="button" class="btn btn-soft btn-mini" id="queuePause">暂停队列</button><button type="button" class="btn btn-soft btn-mini" id="queueSkip">跳过当前</button><button type="button" class="btn btn-soft btn-mini" id="queueClear">清空等待</button></div></div>
+            <div id="queueList" class="queue-list"><div class="queue-empty"><span><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 6h16M4 12h11M4 18h7"/><circle cx="18" cy="12" r="2"/></svg></span><div><b>等待礼物事件</b><small>连接直播间后，礼物与评论会在这里排队播放</small></div></div></div>
+            <div class="queue-options"><label>评论关联时间 <output id="commentWindowSecValue">30 秒</output><input id="commentWindowSec" type="range" min="5" max="120" value="30"></label><label>最大等待数量 <output id="maxQueueValue">50 条</output><input id="maxQueue" type="range" min="5" max="150" value="50"></label><label class="check-row"><input type="checkbox" id="mergeGiftEvents" checked><span>合并同用户连续相同礼物</span></label><label class="check-row"><input type="checkbox" id="showGiftCount"><span>显示礼物数量</span></label><label class="check-row"><input type="checkbox" id="replaceNameEmoji" checked><span>用户名装饰图标替换为线性符号</span></label></div>
+            <div class="queue-footnote"><span id="recentCommentCount">0 位用户有近期评论</span><span id="droppedCount">队列正常</span></div>
+            <div class="queue-note">连接直播间后，真实礼物与评论会自动进入播放队列。</div>
+          </section>
+
+          <section class="panel test-panel">
+            <div class="panel-heading"><div><span class="section-kicker">事件模拟</span><h2>模拟评论 / 礼物</h2></div><span class="tag tag-demo">本地测试</span></div>
+            <div class="test-grid"><label>用户名称<input id="testName" type="text" value="Alice_Star" maxlength="48"></label><label>评论内容<input id="testComment" type="text" placeholder="先发送评论，再模拟该用户送礼" maxlength="100"></label></div>
+            <div class="test-footer"><span class="muted small">先发送评论可测试评论关联；送礼事件会优先显示该用户最近的评论。</span><div class="test-actions"><button type="button" class="btn btn-outline" id="sendComment">发送模拟评论</button><button type="button" class="btn btn-primary" id="sendTest"><svg class="button-icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M20 12v8H4v-8M2 7h20v5H2zM12 7v13M12 7H7.5a2.5 2.5 0 1 1 2.5-2.5C10 6 12 7 12 7Zm0 0h4.5A2.5 2.5 0 1 0 14 4.5C14 6 12 7 12 7Z"/></svg><span class="button-label">发送测试礼物</span></button></div></div>
+            <div class="gift-test-row"><label>礼物名称<input id="testGift" type="text" value="Rose" maxlength="32"></label><label>数量<input id="testGiftCount" type="number" min="1" max="999" value="1"></label></div>
+          </section>
+
+          <section class="panel event-history-panel">
+            <div class="panel-heading"><div><span class="section-kicker">直播事件历史</span><h2>直播事件历史</h2></div><span class="tag" id="historyCount">0 条记录</span></div>
+            <div class="history-toolbar"><span>最近 100 条事件 · 历史记录保存在本机</span><div><button type="button" class="btn btn-outline btn-mini" id="exportEventHistory">导出表格</button><button type="button" class="btn btn-soft btn-mini" id="clearEventHistory">清空历史</button></div></div>
+            <div id="eventHistoryList" class="event-history-list"><div class="rule-empty">暂无直播事件记录。</div></div>
+          </section>
+        </aside>
+      </section>
+      <footer class="footer"><span>图匠激光投影互动 <b id="footerVersion">—</b></span><span>主控制台不播放舞台内容 · 独立窗口为唯一渲染源</span></footer>
+    </main>
+  </div>
+
+  <div class="overlay" id="announcementPopup" hidden>
+    <div class="overlay-card" role="dialog" aria-modal="true" aria-labelledby="announcementPopupTitle">
+      <header class="overlay-head">
+        <div><span class="section-kicker">软件公告</span><h2 id="announcementPopupTitle">最新公告</h2></div>
+        <button type="button" class="overlay-close" id="announcementPopupClose" aria-label="关闭公告">×</button>
+      </header>
+      <div class="overlay-body" id="announcementPopupBody"></div>
+      <footer class="overlay-foot">
+        <span class="overlay-hint" id="announcementPopupHint"></span>
+        <div class="overlay-actions"><button type="button" class="btn btn-soft" id="announcementOpenCenter">查看全部公告</button><button type="button" class="btn btn-primary" id="announcementConfirm">我知道了</button></div>
+      </footer>
+    </div>
+  </div>
+
+  <div class="overlay" id="announcementCenter" hidden>
+    <div class="overlay-card overlay-card-wide" role="dialog" aria-modal="true" aria-labelledby="announcementCenterTitle">
+      <header class="overlay-head">
+        <div><span class="section-kicker">公告中心</span><h2 id="announcementCenterTitle">软件公告</h2></div>
+        <div class="overlay-head-actions"><button type="button" class="btn btn-soft btn-mini" id="announcementRefresh">刷新</button><button type="button" class="overlay-close" id="announcementCenterClose" aria-label="关闭公告中心">×</button></div>
+      </header>
+      <div class="overlay-body" id="announcementCenterBody"></div>
+      <footer class="overlay-foot">
+        <span class="overlay-hint" id="announcementCenterHint"></span>
+        <div class="overlay-actions"><button type="button" class="btn btn-primary" id="announcementCenterDone">关闭</button></div>
+      </footer>
+    </div>
+  </div>
+
+  <div class="overlay" id="updateOverlay" hidden>
+    <div class="overlay-card" role="dialog" aria-modal="true" aria-labelledby="updateOverlayTitle">
+      <header class="overlay-head">
+        <div><span class="section-kicker">在线升级</span><h2 id="updateOverlayTitle">软件更新</h2></div>
+        <button type="button" class="overlay-close" id="updateOverlayClose" aria-label="关闭更新提示">×</button>
+      </header>
+      <div class="overlay-body">
+        <p class="update-summary" id="updateSummary">正在检查更新…</p>
+        <div class="update-progress" id="updateProgressWrap" hidden><div class="update-progress-bar"><i id="updateProgressBar"></i></div><small id="updateProgressText"></small></div>
+        <pre class="update-notes" id="updateNotes" hidden></pre>
+      </div>
+      <footer class="overlay-foot">
+        <span class="overlay-hint" id="updateHint">检查更新不会中断正在进行的直播</span>
+        <div class="overlay-actions"><button type="button" class="btn btn-soft" id="updateLater">稍后</button><button type="button" class="btn btn-primary" id="updateInstall" hidden>立即重启安装</button></div>
+      </footer>
+    </div>
+  </div>
+  <div class="overlay" id="ruleIconOverlay" hidden>
+    <div class="overlay-card" role="dialog" aria-modal="true" aria-labelledby="ruleIconTitle">
+      <header class="overlay-head">
+        <div><span class="section-kicker">互动规则 / 图标</span><h2 id="ruleIconTitle">选择用户名前的图标</h2></div>
+        <button type="button" class="overlay-close" id="ruleIconClose" aria-label="关闭图标选择">×</button>
+      </header>
+      <div class="overlay-body">
+        <div class="rule-icon-section"><div class="rule-icon-section-title">自定义图标（上传后可直接选用）</div><div class="rule-icon-grid" id="ruleIconCustomGrid"></div></div>
+        <div class="rule-icon-section"><div class="rule-icon-section-title">内置线性图标</div><div class="rule-icon-grid" id="ruleIconGrid"></div></div>
+        <p class="queue-note">内置图标以描边绘制在用户名前方，颜色跟随激光波长；自定义图标按原图显示，均随扫描同步点亮。上传图片会缩放到 128×128 保存。</p>
+      </div>
+      <footer class="overlay-foot">
+        <span class="overlay-hint" id="ruleIconHint">当前：不使用图标</span>
+        <div class="overlay-actions"><button type="button" class="btn btn-soft" id="ruleIconNone">不使用图标</button><button type="button" class="btn btn-primary" id="ruleIconConfirm">确定</button></div>
+      </footer>
+    </div>
+  </div>
+  <input type="file" id="ruleIconFile" accept="image/png,image/jpeg,image/webp,image/svg+xml" hidden>
+  <script src="rule-icons.js"></script>
+  <script src="control.js"></script>
+</body>
+</html>

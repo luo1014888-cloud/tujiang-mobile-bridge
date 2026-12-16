@@ -1,0 +1,12 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "http://www.apple.com/DTDs/PropertyList-1.0.dtd">
+<plist version="1.0"><array>
+  <dict><key>cell</key><string>PSGroupCell</string><key>label</key><string>图匠 LIVE LASER STUDIO · WebRTC</string></dict>
+  <dict><key>cell</key><string>PSSwitchCell</string><key>label</key><string>启用 WebRTC 低延迟接收</string><key>defaults</key><string>cn.tujiang.realtimebridge</string><key>key</key><string>enabled</string><key>default</key><false/></dict>
+  <dict><key>cell</key><string>PSEditTextCell</string><key>label</key><string>电脑局域网 IP</string><key>defaults</key><string>cn.tujiang.realtimebridge</string><key>key</key><string>host</string><key>default</key><string></string><key>placeholder</key><string>例如 192.168.1.20</string></dict>
+  <dict><key>cell</key><string>PSEditTextCell</string><key>label</key><string>信令端口</string><key>defaults</key><string>cn.tujiang.realtimebridge</string><key>key</key><string>port</string><key>default</key><integer>8766</integer><key>keyboardType</key><string>NumberPad</string></dict>
+  <dict><key>cell</key><string>PSEditTextCell</string><key>label</key><string>配对房间</string><key>defaults</key><string>cn.tujiang.realtimebridge</string><key>key</key><string>room</string><key>default</key><string></string></dict>
+  <dict><key>cell</key><string>PSEditTextCell</string><key>label</key><string>配对令牌</string><key>defaults</key><string>cn.tujiang.realtimebridge</string><key>key</key><string>token</string><key>default</key><string></string></dict>
+  <dict><key>cell</key><string>PSSliderCell</string><key>label</key><string>电脑声音注入增益</string><key>defaults</key><string>cn.tujiang.realtimebridge</string><key>key</key><string>audioGain</string><key>default</key><real>1.0</real><key>min</key><real>0.0</real><key>max</key><real>2.0</real></dict>
+  <dict><key>cell</key><string>PSGroupCell</string><key>label</key><string>填写电脑端 WebRTC 配对信息后，完全退出并重新打开 TikTok 生效。未启用时保持原 HLS 功能。</string></dict>
+</array></plist>

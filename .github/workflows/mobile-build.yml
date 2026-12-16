@@ -31,7 +31,9 @@ concurrency:
 
 jobs:
   build:
-    runs-on: ubuntu-latest
+    # 钉在 ubuntu-24.04：ubuntu-latest 已切到 26.04，Theos 安装器的依赖步骤会因
+    # libxml2 无安装候选而失败；24.04 稳定可用。
+    runs-on: ubuntu-24.04
     timeout-minutes: 25
 
     steps:
@@ -66,7 +68,8 @@ jobs:
           mkdir -p vendor
           cd vendor
           echo "=== 下载 WebRTC.xcframework.zip ==="
-          curl -fSL -o WebRTC.xcframework.zip             "https://github.com/stasel/WebRTC/releases/download/159.0.0/WebRTC-M159.xcframework.zip"
+          curl -fSL -o WebRTC.xcframework.zip \
+            "https://github.com/stasel/WebRTC/releases/download/159.0.0/WebRTC-M159.xcframework.zip"
           echo "=== 解压 ==="
           unzip -q WebRTC.xcframework.zip
           echo "=== 内容 ==="

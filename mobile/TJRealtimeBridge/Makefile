@@ -8,7 +8,7 @@ TWEAK_NAME = TJRealtimeBridge
 TJRealtimeBridge_FILES = TJRealtimeBridge.xm TJPCMQueue.mm
 TJRealtimeBridge_FRAMEWORKS = Foundation AVFoundation CoreMedia CoreVideo VideoToolbox AudioToolbox
 TJRealtimeBridge_PRIVATE_FRAMEWORKS =
-TJRealtimeBridge_CFLAGS = -fobjc-arc -Wno-deprecated-declarations -Wno-error=arc-retain-cycles -F$(THEOS_PROJECT_DIR)/vendor
+TJRealtimeBridge_CFLAGS = -fobjc-arc -Wno-deprecated-declarations -Wno-error=arc-retain-cycles -Wno-error=protocol -F$(THEOS_PROJECT_DIR)/vendor
 TJRealtimeBridge_CCFLAGS = -std=c++17 -fobjc-arc
 TJRealtimeBridge_LDFLAGS = -F$(THEOS_PROJECT_DIR)/vendor -Wl,-rpath,@loader_path/../../Frameworks -framework WebRTC
 TJRealtimeBridge_LIBRARIES = substrate

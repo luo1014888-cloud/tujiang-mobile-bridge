@@ -634,6 +634,17 @@ static void TJInstallHooks(void) {
     if (accepted) { gAudioPackets += 1; gAudioBytes += data.length; }
 }
 
+// 协议可选方法的显式空实现：RTCPeerConnectionDelegate / RTCDataChannelDelegate 未用到的事件统一吞掉，
+// 消除 -Wprotocol「协议方法未实现」警告，避免 Theos 的 -Werror 组合把警告升成错误。
+- (void)peerConnection:(RTC_OBJC_TYPE(RTCPeerConnection) *)peerConnection didChangeSignalingState:(RTCSignalingState)stateChanged { }
+- (void)peerConnection:(RTC_OBJC_TYPE(RTCPeerConnection) *)peerConnection didRemoveStream:(RTC_OBJC_TYPE(RTCMediaStream) *)stream { }
+- (void)peerConnectionShouldNegotiate:(RTC_OBJC_TYPE(RTCPeerConnection) *)peerConnection {
+    // 本桥只做单向拉流，重协商由 PC 端主导；这里保持空实现即可。
+}
+- (void)peerConnection:(RTC_OBJC_TYPE(RTCPeerConnection) *)peerConnection didChangeIceGatheringState:(RTCIceGatheringState)newState { }
+- (void)peerConnection:(RTC_OBJC_TYPE(RTCPeerConnection) *)peerConnection didRemoveIceCandidates:(NSArray<RTC_OBJC_TYPE(RTCIceCandidate) *> *)candidates { }
+- (void)dataChannelDidChangeState:(RTC_OBJC_TYPE(RTCDataChannel) *)dataChannel { }
+
 - (void)setSize:(CGSize)size { }
 - (void)renderFrame:(RTC_OBJC_TYPE(RTCVideoFrame) *)frame {
     id<RTC_OBJC_TYPE(RTCVideoFrameBuffer)> buffer = frame.buffer;

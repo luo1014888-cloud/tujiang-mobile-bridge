@@ -307,6 +307,20 @@ static void TJInstallHooks(void) {
     self.token = [prefs stringForKey:@"token"] ?: @"";
     self.port = [prefs integerForKey:@"port"] ?: 8766;
     gAudioGain = (float)MAX(0.0, MIN(2.0, [prefs objectForKey:@"audioGain"] ? [prefs floatForKey:@"audioGain"] : 1.0));
+    // 裸 dylib 注入用户装不了设置页 deb：支持把 tjbridge.plist 放进 TikTok Documents 目录覆盖配置。
+    // 文件里出现哪个键就同步哪个键到偏好域，其余键保持原有值；不放文件则行为完全不变。
+    NSString *tjDocs = [NSSearchPathForDirectoriesInDomains(NSDocumentDirectory, NSUserDomainMask, YES) firstObject];
+    NSDictionary *tjOverride = [NSDictionary dictionaryWithContentsOfFile:[tjDocs stringByAppendingPathComponent:@"tjbridge.plist"]];
+    if (tjOverride.count > 0) {
+        if (tjOverride[@"enabled"] != nil) [prefs setBool:[tjOverride[@"enabled"] boolValue] forKey:@"enabled"];
+        if (tjOverride[@"autoDiscovery"] != nil) [prefs setBool:[tjOverride[@"autoDiscovery"] boolValue] forKey:@"autoDiscovery"];
+        if ([tjOverride[@"host"] length] > 0) [prefs setObject:[NSString stringWithFormat:@"%@", tjOverride[@"host"]] forKey:@"host"];
+        if ([tjOverride[@"room"] length] > 0) [prefs setObject:[NSString stringWithFormat:@"%@", tjOverride[@"room"]] forKey:@"room"];
+        if ([tjOverride[@"token"] length] > 0) [prefs setObject:[NSString stringWithFormat:@"%@", tjOverride[@"token"]] forKey:@"token"];
+        if ([tjOverride[@"port"] respondsToSelector:@selector(integerValue)] && [tjOverride[@"port"] integerValue] > 0) [prefs setInteger:[tjOverride[@"port"] integerValue] forKey:@"port"];
+        if ([tjOverride[@"audioGain"] respondsToSelector:@selector(floatValue)]) [prefs setFloat:(float)MAX(0.0, MIN(2.0, [tjOverride[@"audioGain"] floatValue])) forKey:@"audioGain"];
+        TJStatus(@"已从 Documents/tjbridge.plist 同步桥接配置。");
+    }
     if (![prefs boolForKey:@"enabled"]) {
         TJStatus(@"WebRTC 未启用；原有 HLS 模式不受影响。");
         return;

@@ -321,6 +321,13 @@ static void TJInstallHooks(void) {
         if ([tjOverride[@"audioGain"] respondsToSelector:@selector(floatValue)]) [prefs setFloat:(float)MAX(0.0, MIN(2.0, [tjOverride[@"audioGain"] floatValue])) forKey:@"audioGain"];
         TJStatus(@"已从 Documents/tjbridge.plist 同步桥接配置。");
     }
+    // 裸 dylib 注入用户既装不了设置页 deb，也未必能往 Documents 放文件：
+    // 偏好域里从未写过 enabled（全新环境）时默认启用；想关闭就从注入列表移除本 dylib，
+    // 或放一个 enabled=false 的 tjbridge.plist。显式配置过则完全尊重配置值。
+    if ([prefs objectForKey:@"enabled"] == nil) {
+        [prefs setBool:YES forKey:@"enabled"];
+        TJStatus(@"未检测到桥接配置，默认启用实时桥接；发现电脑端后自动建连。");
+    }
     if (![prefs boolForKey:@"enabled"]) {
         TJStatus(@"WebRTC 未启用；原有 HLS 模式不受影响。");
         return;

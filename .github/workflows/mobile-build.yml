@@ -1,15 +1,15 @@
 # ============================================================
 # TJRealtimeBridge / TJRealtimeBridgePrefs 一键编译
-# macOS M1 runner + Theos + arm64 device WebRTC.framework
+#
+# ★ 为什么用 ubuntu-latest：
+#   原先的 macos-13 镜像已被 GitHub 正式退役，任务永远分不到机器，
+#   会一直卡在 Queued。Theos 官方支持在 Linux 交叉编译 iOS arm64
+#   （内置 iphoneos SDK 与 toolchain），ubuntu 免费跑器随到随跑。
 #
 # 使用方法:
-#   1. 在 GitHub 上 fork / push 本仓库到公开仓库
-#   2. 在仓库 Settings → Actions → General 勾选 "Allow all actions"
-#   3. 手动触发: Actions → "Build Mobile Tweak" → Run workflow
-#   4. 或 push 到 mobile/ 目录自动触发
-#   5. 完成后在 Run summary → Artifacts 下载 .deb
-#
-# 免费额度: 公开仓库无限，私有仓库每月 2000 分钟
+#   1. push 本文件后 Actions 自动生效
+#   2. 手动触发: Actions → "Build Mobile Tweak" → Run workflow
+#   3. 完成后在 Run summary → Artifacts 下载 .deb / .dylib
 # ============================================================
 
 name: Build Mobile Tweak
@@ -24,9 +24,14 @@ on:
 permissions:
   contents: read
 
+# 新推送自动取消还在排队/运行中的旧构建，避免堆积
+concurrency:
+  group: build-mobile-tweak-${{ github.ref }}
+  cancel-in-progress: true
+
 jobs:
   build:
-    runs-on: macos-13  # Intel x64, Xcode 15, iOS 17 SDK — 免费版永远可用，支持交叉编译 arm64 iOS
+    runs-on: ubuntu-latest
     timeout-minutes: 25
 
     steps:
@@ -35,34 +40,25 @@ jobs:
 
       - name: Show environment
         run: |
-          echo "=== macOS ==="
-          sw_vers
-          echo "=== Xcode ==="
-          xcode-select -p
-          xcrun --show-sdk-path --sdk iphoneos
-          echo "=== Architecture ==="
-          uname -m
+          echo "=== OS ==="
+          uname -a
+          echo "=== dpkg ==="
+          dpkg --version | head -1
 
-      - name: Install Theos
+      - name: Install Theos (official Linux installer)
         run: |
-          # Theos 的标准安装脚本，会自动装到 /opt/theos
-          git clone --depth=1 https://github.com/theos/theos.git /opt/theos
-          export THEOS=/opt/theos
-          echo "THEOS=$THEOS" >> $GITHUB_ENV
-          ls $THEOS/makefiles/common.mk && echo "✅ Theos 安装成功"
+          export THEOS="$HOME/theos"
+          # 官方安装脚本：自动安装 toolchain / ldid / iphoneos SDK
+          bash -c "$(curl -fsSL https://raw.githubusercontent.com/theos/theos/master/bin/install-theos)"
+          echo "THEOS=$HOME/theos" >> $GITHUB_ENV
+          ls "$HOME/theos/makefiles/common.mk" && echo "✅ Theos 安装成功"
+          ls "$HOME/theos/sdks" | head -5 || true
 
-      - name: Install Substrate
+      - name: Verify substrate shim
         run: |
-          # Theos 构建时需要 substrate 头文件 / 库
-          # 在 macOS runner 上用 brew 装 (libsubstrate 不存在，但我们用的是 libsubstitute 的 headers 兼容层)
-          # 更简单的方式: 从 theos 的官方 prebuilt substrate 拉取
-          SUBSTRATE_DIR=/opt/theos/vendor/substrate
-          mkdir -p $SUBSTRATE_DIR
-          cd /tmp
-          curl -fsSL -o substrate.zip https://github.com/theos/libsubstrate/archive/refs/heads/master.zip
-          unzip -q substrate.zip
-          cp -R libsubstrate-master/* $SUBSTRATE_DIR/
-          ls $SUBSTRATE_DIR/
+          # Theos 自带 substrate 头文件与链接库（.xm 的 #import <substrate.h> 用）
+          ls "$HOME/theos/include/substrate.h" && echo "✅ substrate.h 就绪"
+          ls "$HOME/theos/lib/libsubstrate.dylib" "$HOME/theos/vendor/lib/" 2>/dev/null || true
 
       - name: Download arm64 device WebRTC.framework
         run: |
@@ -70,15 +66,12 @@ jobs:
           mkdir -p vendor
           cd vendor
           echo "=== 下载 WebRTC.xcframework.zip ==="
-          curl -fSL -o WebRTC.xcframework.zip \
-            "https://github.com/stasel/WebRTC/releases/download/159.0.0/WebRTC-M159.xcframework.zip"
+          curl -fSL -o WebRTC.xcframework.zip             "https://github.com/stasel/WebRTC/releases/download/159.0.0/WebRTC-M159.xcframework.zip"
           echo "=== 解压 ==="
           unzip -q WebRTC.xcframework.zip
           echo "=== 内容 ==="
           ls WebRTC.xcframework/
           echo "=== 从 xcframework 提取 arm64 device → WebRTC.framework ==="
-          # xcframework 目录结构: WebRTC.xcframework/ios-arm64/WebRTC.framework
-          # Theos 需要的是单独的 WebRTC.framework (非 xcframework)
           DEVICE_DIR=$(ls -d WebRTC.xcframework/ios-arm64 2>/dev/null || ls -d WebRTC.xcframework/ios-arm64_* 2>/dev/null | head -1)
           echo "DEVICE_DIR=$DEVICE_DIR"
           if [ -d "$DEVICE_DIR/WebRTC.framework" ]; then
@@ -89,12 +82,12 @@ jobs:
             exit 1
           fi
           echo "=== 验证架构 ==="
-          lipo -archs WebRTC.framework/WebRTC
+          file WebRTC.framework/WebRTC
           echo "✅ WebRTC.framework 就绪"
 
       - name: Build TJRealtimeBridge tweak
         run: |
-          export THEOS=/opt/theos
+          export THEOS="$HOME/theos"
           export THEOS_PLATFORM_DEB_COMPRESSION_TYPE=gzip  # 避免 lzma/xz 缺失
           echo "=== cd mobile/TJRealtimeBridge ==="
           cd mobile/TJRealtimeBridge
@@ -106,7 +99,7 @@ jobs:
 
       - name: Build TJRealtimeBridgePrefs bundle
         run: |
-          export THEOS=/opt/theos
+          export THEOS="$HOME/theos"
           export THEOS_PLATFORM_DEB_COMPRESSION_TYPE=gzip
           cd mobile/TJRealtimeBridgePrefs
           make clean

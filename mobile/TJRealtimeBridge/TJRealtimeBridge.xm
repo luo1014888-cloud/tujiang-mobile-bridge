@@ -393,23 +393,24 @@ static void TJInstallHooks(void) {
     self.missedPongs = 0;
     dispatch_source_t timer = dispatch_source_create(DISPATCH_SOURCE_TYPE_TIMER, 0, 0, dispatch_get_main_queue());
     dispatch_source_set_timer(timer, dispatch_walltime(NULL, 0), 10.0 * NSEC_PER_SEC, 2.0 * NSEC_PER_SEC);
-    __weak typeof(self) weakSelf = self;
+    __weak TJRealtimeBridge *weakSelf = self;
     dispatch_source_set_event_handler(timer, ^{
-        __strong typeof(weakSelf) self = weakSelf;
-        if (!self || !gEnabled) return;
-        NSURLSessionWebSocketTask *socket = self.socket;
+        if (!gEnabled) return;
+        NSURLSessionWebSocketTask *socket = weakSelf.socket;
         if (!socket) return;
+        __strong TJRealtimeBridge *strongSelf = weakSelf;
+        if (!strongSelf) return;
         [socket sendPingWithCompletionHandler:^(NSError *error) {
-            __strong typeof(weakSelf) self = weakSelf;
-            if (!self || self.socket != socket) return;
+            __strong TJRealtimeBridge *strongSelf = weakSelf;
+            if (!strongSelf || strongSelf.socket != socket) return;
             if (error) {
-                self.missedPongs += 1;
-                if (self.missedPongs >= 2) {
+                strongSelf.missedPongs += 1;
+                if (strongSelf.missedPongs >= 2) {
                     TJStatus(@"信令心跳连续失败，判定电脑端链路已断。");
-                    [self handleTransportFailure:error];
+                    [strongSelf handleTransportFailure:error];
                 }
             } else {
-                self.missedPongs = 0;
+                strongSelf.missedPongs = 0;
             }
         }];
     });
@@ -462,13 +463,13 @@ static void TJInstallHooks(void) {
     NSUInteger attempt = MIN(gReconnectAttempt++, 4);
     uint64_t generation = ++gReconnectGeneration;
     NSTimeInterval delay = MIN(15.0, pow(2.0, (double)attempt));
-    __weak typeof(self) weakSelf = self;
+    __weak TJRealtimeBridge *weakSelf = self;
     dispatch_after(dispatch_time(DISPATCH_TIME_NOW, (int64_t)(delay * NSEC_PER_SEC)), dispatch_get_main_queue(), ^{
-        __strong typeof(weakSelf) self = weakSelf;
-        if (!self || !gEnabled || generation != gReconnectGeneration) return;
+        __strong TJRealtimeBridge *strongSelf = weakSelf;
+        if (!strongSelf || !gEnabled || generation != gReconnectGeneration) return;
         NSUserDefaults *prefs = [[NSUserDefaults alloc] initWithSuiteName:kTJPrefsSuite];
-        if (![prefs boolForKey:@"enabled"]) { [self stop]; return; }
-        [self start];
+        if (![prefs boolForKey:@"enabled"]) { [strongSelf stop]; return; }
+        [strongSelf start];
     });
 }
 
@@ -490,27 +491,27 @@ static void TJInstallHooks(void) {
     NSData *data = [NSJSONSerialization dataWithJSONObject:dictionary options:0 error:nil];
     if (!data) return;
     NSString *text = [[NSString alloc] initWithData:data encoding:NSUTF8StringEncoding];
-    __weak typeof(self) weakSelf = self;
+    __weak TJRealtimeBridge *weakSelf = self;
     [socket sendMessage:[[NSURLSessionWebSocketMessage alloc] initWithString:text] completionHandler:^(NSError *error) {
-        __strong typeof(weakSelf) self = weakSelf;
-        if (error && self.socket == socket) [self handleTransportFailure:error];
+        __strong TJRealtimeBridge *strongSelf = weakSelf;
+        if (error && strongSelf.socket == socket) [strongSelf handleTransportFailure:error];
     }];
 }
 
 - (void)receiveNextMessage {
     NSURLSessionWebSocketTask *socket = self.socket;
     if (!socket) return;
-    __weak typeof(self) weakSelf = self;
+    __weak TJRealtimeBridge *weakSelf = self;
     [socket receiveMessageWithCompletionHandler:^(NSURLSessionWebSocketMessage *message, NSError *error) {
-        __strong typeof(weakSelf) self = weakSelf;
-        if (!self || self.socket != socket) return;
-        if (error) { [self handleTransportFailure:error]; return; }
+        __strong TJRealtimeBridge *strongSelf = weakSelf;
+        if (!strongSelf || strongSelf.socket != socket) return;
+        if (error) { [strongSelf handleTransportFailure:error]; return; }
         if (message.type == NSURLSessionWebSocketMessageTypeString) {
             NSData *data = [message.string dataUsingEncoding:NSUTF8StringEncoding];
             NSDictionary *json = [NSJSONSerialization JSONObjectWithData:data options:0 error:nil];
-            if ([json isKindOfClass:NSDictionary.class]) [self handleSignal:json];
+            if ([json isKindOfClass:NSDictionary.class]) [strongSelf handleSignal:json];
         }
-        if (self.socket == socket) [self receiveNextMessage];
+        if (strongSelf.socket == socket) [strongSelf receiveNextMessage];
     }];
 }
 
@@ -519,15 +520,15 @@ static void TJInstallHooks(void) {
     if ([type isEqualToString:@"peer-ready"]) {
         TJStatus(@"电脑端已就绪，等待 WebRTC Offer。");
         // Offer 看门狗：6 秒内没收到 Offer（电脑端可能停在旧会话），重走连接流程。
-        __weak typeof(self) weakSelf = self;
+        __weak TJRealtimeBridge *weakSelf = self;
         uint64_t generation = ++self.offerWatchdogGeneration;
         dispatch_after(dispatch_time(DISPATCH_TIME_NOW, (int64_t)(6 * NSEC_PER_SEC)), dispatch_get_main_queue(), ^{
-            __strong typeof(weakSelf) self = weakSelf;
-            if (!self || !gEnabled || generation != self.offerWatchdogGeneration) return;
-            if (!self.peer) {
+            __strong TJRealtimeBridge *strongSelf = weakSelf;
+            if (!strongSelf || !gEnabled || generation != strongSelf.offerWatchdogGeneration) return;
+            if (!strongSelf.peer) {
                 TJStatus(@"等待电脑端 Offer 超时，重新连接信令。");
                 NSError *error = [NSError errorWithDomain:@"TJRealtimeBridge" code:408 userInfo:@{NSLocalizedDescriptionKey: @"Offer 等待超时"}];
-                [self handleTransportFailure:error];
+                [strongSelf handleTransportFailure:error];
             }
         });
         return;
@@ -544,18 +545,18 @@ static void TJInstallHooks(void) {
         self.peer = [gFactory peerConnectionWithConfiguration:config constraints:constraints delegate:self];
         gPeer = self.peer;
         RTC_OBJC_TYPE(RTCSessionDescription) *remote = [[RTC_OBJC_TYPE(RTCSessionDescription) alloc] initWithType:RTCSdpTypeOffer sdp:sdp];
-        __weak typeof(self) weakSelf = self;
+        __weak TJRealtimeBridge *weakSelf = self;
         [self.peer setRemoteDescription:remote completionHandler:^(NSError *error) {
-            __strong typeof(weakSelf) self = weakSelf;
-            if (!self) return;
+            __strong TJRealtimeBridge *strongSelf = weakSelf;
+            if (!strongSelf) return;
             if (error) { TJStatus([NSString stringWithFormat:@"设置远端 Offer 失败：%@", error.localizedDescription]); return; }
-            for (RTCIceCandidate *queued in self.pendingCandidates) [self.peer addIceCandidate:queued];
-            [self.pendingCandidates removeAllObjects];
-            [self.peer answerForConstraints:constraints completionHandler:^(RTC_OBJC_TYPE(RTCSessionDescription) *answer, NSError *answerError) {
+            for (RTCIceCandidate *queued in strongSelf.pendingCandidates) [strongSelf.peer addIceCandidate:queued];
+            [strongSelf.pendingCandidates removeAllObjects];
+            [strongSelf.peer answerForConstraints:constraints completionHandler:^(RTC_OBJC_TYPE(RTCSessionDescription) *answer, NSError *answerError) {
                 if (answerError || !answer) { TJStatus([NSString stringWithFormat:@"创建 Answer 失败：%@", answerError.localizedDescription ?: @"unknown"]); return; }
-                [self.peer setLocalDescription:answer completionHandler:^(NSError *localError) {
+                [strongSelf.peer setLocalDescription:answer completionHandler:^(NSError *localError) {
                     if (localError) { TJStatus([NSString stringWithFormat:@"设置本地 SDP 失败：%@", localError.localizedDescription]); return; }
-                    [self sendJSON:@{@"type": @"answer", @"sdp": self.peer.localDescription.sdp}];
+                    [strongSelf sendJSON:@{@"type": @"answer", @"sdp": strongSelf.peer.localDescription.sdp}];
                 }];
             }];
         }];
@@ -587,14 +588,14 @@ static void TJInstallHooks(void) {
         [self handleTransportFailure:error];
     } else if (newState == RTCIceConnectionStateDisconnected) {
         // ICE 断开（如电脑休眠 / Wi-Fi 切换）：5 秒仍未恢复则整体重连，不再干等 Failed。
-        __weak typeof(self) weakSelf = self;
+        __weak TJRealtimeBridge *weakSelf = self;
         uint64_t generation = ++self.offerWatchdogGeneration;
         dispatch_after(dispatch_time(DISPATCH_TIME_NOW, (int64_t)(5 * NSEC_PER_SEC)), dispatch_get_main_queue(), ^{
-            __strong typeof(weakSelf) self = weakSelf;
-            if (!self || !gEnabled || generation != self.offerWatchdogGeneration) return;
-            if (self.peer == peerConnection && !gConnected) {
+            __strong TJRealtimeBridge *strongSelf = weakSelf;
+            if (!strongSelf || !gEnabled || generation != strongSelf.offerWatchdogGeneration) return;
+            if (strongSelf.peer == peerConnection && !gConnected) {
                 NSError *error = [NSError errorWithDomain:@"TJRealtimeBridge" code:(NSInteger)newState userInfo:@{NSLocalizedDescriptionKey: @"ICE 断开超时"}];
-                [self handleTransportFailure:error];
+                [strongSelf handleTransportFailure:error];
             }
         });
     }

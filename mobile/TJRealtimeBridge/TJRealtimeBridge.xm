@@ -19,6 +19,12 @@
 #import <WebRTC/RTCCVPixelBuffer.h>
 #import "TJPCMQueue.h"
 
+// CI 上的旧版 Theos SDK 头文件缺少 iOS 13+ 的心跳选择器声明，运行时方法本身存在；
+// 这里补一条类别声明让编译通过，不改变任何调用行为（TikTok 运行环境均高于 iOS 13）。
+@interface NSURLSessionWebSocketTask (TJPingShim)
+- (void)sendPingWithCompletionHandler:(void (^)(NSError *error))completionHandler;
+@end
+
 static NSString *const kTJStatusNotification = @"cn.tujiang.realtimebridge.status";
 static NSString *const kTJPrefsSuite = @"cn.tujiang.realtimebridge";
 static RTC_OBJC_TYPE(RTCPeerConnectionFactory) *gFactory;

@@ -7,6 +7,10 @@
 #import <QuartzCore/QuartzCore.h>
 #import <os/lock.h>
 #import <string.h>
+#import <sys/socket.h>
+#import <netinet/in.h>
+#import <arpa/inet.h>
+#import <unistd.h>
 #include <atomic>
 #include <math.h>
 #import <substrate.h>
@@ -53,6 +57,65 @@ static double TJLatestFrameAgeMs(void) {
     if (gLatestFrameTime > 0) age = (CACurrentMediaTime() - gLatestFrameTime) * 1000.0;
     os_unfair_lock_unlock(&gFrameLock);
     return age;
+}
+
+// ============ 电脑端自动发现（TJ-BRIDGE/1） ============
+// 手机广播 "TJBRIDGE\t<版本>" 到 UDP 18082，电脑端配对服务单播回 JSON：
+// { protocol, name, running, host, httpPort, webrtcPort, room, token }
+static NSMutableDictionary *gLastBridgeInfo = nil;
+static CFAbsoluteTime gLastBridgeInfoAt = 0;
+static const NSTimeInterval TJBridgeInfoMaxAge = 60.0;
+
+static NSDictionary *TJDiscoverBridgeOnce(NSTimeInterval timeoutSeconds) {
+    int fd = socket(AF_INET, SOCK_DGRAM, 0);
+    if (fd < 0) return nil;
+    int broadcast = 1;
+    setsockopt(fd, SOL_SOCKET, SO_BROADCAST, &broadcast, sizeof(broadcast));
+    struct timeval tv;
+    tv.tv_sec = (int)timeoutSeconds;
+    tv.tv_usec = (int)((timeoutSeconds - (NSTimeInterval)tv.tv_sec) * 1e6);
+    setsockopt(fd, SOL_SOCKET, SO_RCVTIMEO, &tv, sizeof(tv));
+    const char *probe = "TJBRIDGE\t1";
+    struct sockaddr_in dest;
+    memset(&dest, 0, sizeof(dest));
+    dest.sin_family = AF_INET;
+    dest.sin_port = htons(18082);
+    dest.sin_addr.s_addr = INADDR_BROADCAST;
+    sendto(fd, probe, strlen(probe), 0, (struct sockaddr *)&dest, sizeof(dest));
+    char buffer[4096];
+    struct sockaddr_in from;
+    socklen_t fromLen = sizeof(from);
+    ssize_t received = recvfrom(fd, buffer, sizeof(buffer) - 1, 0, (struct sockaddr *)&from, &fromLen);
+    close(fd);
+    if (received <= 0) return nil;
+    NSData *data = [NSData dataWithBytes:buffer length:(NSUInteger)received];
+    NSDictionary *json = [NSJSONSerialization JSONObjectWithData:data options:0 error:nil];
+    if (![json isKindOfClass:NSDictionary.class]) return nil;
+    if (![json[@"protocol"] isKindOfClass:NSString.class] || ![json[@"protocol"] isEqualToString:@"TJ-BRIDGE/1"]) return nil;
+    return json;
+}
+
+// 带缓存的发现：60 秒内的探测结果直接复用；最多 attempts 次，每次间隔 interval 秒。
+static NSDictionary *TJDiscoverBridge(NSUInteger attempts, NSTimeInterval timeoutSeconds, NSTimeInterval intervalSeconds) {
+    os_unfair_lock_lock(&gFrameLock);
+    NSDictionary *cached = (gLastBridgeInfo && (CACurrentMediaTime() - gLastBridgeInfoAt) < TJBridgeInfoMaxAge) ? gLastBridgeInfo : nil;
+    os_unfair_lock_unlock(&gFrameLock);
+    if (cached) return cached;
+    for (NSUInteger i = 0; i < attempts; i++) {
+        NSDictionary *info = TJDiscoverBridgeOnce(timeoutSeconds);
+        if (info) {
+            // 只缓存"WebRTC 已开启"的应答：未开启时保持过期快进，电脑端一开就能连上。
+            if ([info[@"running"] boolValue]) {
+                os_unfair_lock_lock(&gFrameLock);
+                gLastBridgeInfo = [info mutableCopy];
+                gLastBridgeInfoAt = CACurrentMediaTime();
+                os_unfair_lock_unlock(&gFrameLock);
+            }
+            return info;
+        }
+        if (i + 1 < attempts) usleep((useconds_t)(intervalSeconds * 1e6));
+    }
+    return nil;
 }
 
 static void TJStatus(NSString *message) {
@@ -210,27 +273,36 @@ static void TJInstallHooks(void) {
 @property(nonatomic, copy) NSString *token;
 @property(nonatomic) NSInteger port;
 @property(nonatomic, strong) NSMutableArray<RTCIceCandidate *> *pendingCandidates;
+@property(nonatomic, strong) dispatch_source_t pingTimer;
+@property(nonatomic, assign) NSUInteger missedPongs;
+@property(nonatomic, assign) uint64_t offerWatchdogGeneration;
+@property(nonatomic, assign) BOOL discoveryInFlight;
 + (instancetype)shared;
 - (void)start;
 - (void)stop;
 - (void)scheduleReconnect;
 - (void)handleTransportFailure:(NSError *)error;
 - (void)resetPeerConnection;
+- (void)connectWithStoredParams;
+- (void)connectWebSocket;
+- (void)applyBridgeInfo:(NSDictionary *)info;
+- (void)startPingTimer;
+- (void)stopPingTimer;
 @end
 
 @implementation TJRealtimeBridge
 + (instancetype)shared { static TJRealtimeBridge *v; static dispatch_once_t once; dispatch_once(&once, ^{ v = [TJRealtimeBridge new]; }); return v; }
 
 - (void)start {
-    if (self.socket || self.peer) return;
+    if (self.socket || self.peer || self.discoveryInFlight) return;
     NSUserDefaults *prefs = [[NSUserDefaults alloc] initWithSuiteName:kTJPrefsSuite];
     self.host = [prefs stringForKey:@"host"] ?: @"";
     self.room = [prefs stringForKey:@"room"] ?: @"";
     self.token = [prefs stringForKey:@"token"] ?: @"";
     self.port = [prefs integerForKey:@"port"] ?: 8766;
     gAudioGain = (float)MAX(0.0, MIN(2.0, [prefs objectForKey:@"audioGain"] ? [prefs floatForKey:@"audioGain"] : 1.0));
-    if (![prefs boolForKey:@"enabled"] || !self.host.length || !self.room.length || !self.token.length) {
-        TJStatus(@"WebRTC 未启用或配对参数不完整；原有 HLS 模式不受影响。");
+    if (![prefs boolForKey:@"enabled"]) {
+        TJStatus(@"WebRTC 未启用；原有 HLS 模式不受影响。");
         return;
     }
     gEnabled = YES;
@@ -239,6 +311,70 @@ static void TJInstallHooks(void) {
         RTCInitializeSSL();
         gFactory = [[RTC_OBJC_TYPE(RTCPeerConnectionFactory) alloc] init];
     }
+    // 自动发现（默认开启）：广播探测电脑端 → 拿到最新 room/token → 自动建连。
+    // 发现失败时回退到本地手动填写的参数，保持旧行为可用。
+    BOOL autoDiscovery = [prefs objectForKey:@"autoDiscovery"] ? [prefs boolForKey:@"autoDiscovery"] : YES;
+    if (autoDiscovery) {
+        self.discoveryInFlight = YES;
+        TJStatus(@"正在自动发现电脑端（TJ-BRIDGE 探测）…");
+        dispatch_async(dispatch_get_global_queue(QOS_CLASS_USER_INITIATED, 0), ^{
+            NSDictionary *info = TJDiscoverBridge(3, 2.0, 1.5);
+            dispatch_async(dispatch_get_main_queue(), ^{
+                if (!self) return;
+                self.discoveryInFlight = NO;
+                if (!gEnabled) return;
+                if (info && [info[@"host"] length] > 0) {
+                    [self applyBridgeInfo:info];
+                } else {
+                    TJStatus(@"自动发现未命中，尝试使用手动填写的配对参数。");
+                    [self connectWithStoredParams];
+                }
+            });
+        });
+    } else {
+        [self connectWithStoredParams];
+    }
+}
+
+// 用探测到的 TJ-BRIDGE 信息刷新参数并写回设置（下次手动模式也能直接用），然后建连。
+- (void)applyBridgeInfo:(NSDictionary *)info {
+    NSString *host = [NSString stringWithFormat:@"%@", info[@"host"] ?: @""];
+    NSInteger webrtcPort = [info[@"webrtcPort"] isKindOfClass:NSNumber.class] ? [info[@"webrtcPort"] intValue] : 8766;
+    NSString *room = [NSString stringWithFormat:@"%@", info[@"room"] ?: @""];
+    NSString *token = [NSString stringWithFormat:@"%@", info[@"token"] ?: @""];
+    BOOL running = [info[@"running"] boolValue];
+    if (host.length == 0 || !running || room.length == 0 || token.length == 0) {
+        TJStatus(@"电脑端已发现，但 WebRTC 低延迟模式尚未开启；稍后自动重试。");
+        NSError *error = [NSError errorWithDomain:@"TJRealtimeBridge" code:404 userInfo:@{NSLocalizedDescriptionKey: @"电脑端 WebRTC 未开启"}];
+        [self handleTransportFailure:error];
+        return;
+    }
+    self.host = host;
+    self.port = webrtcPort;
+    self.room = room;
+    self.token = token;
+    // 写回设置：设置页可见最新配对信息，重启宿主后仍可用。
+    NSUserDefaults *prefs = [[NSUserDefaults alloc] initWithSuiteName:kTJPrefsSuite];
+    [prefs setObject:host forKey:@"host"];
+    [prefs setInteger:webrtcPort forKey:@"port"];
+    [prefs setObject:room forKey:@"room"];
+    [prefs setObject:token forKey:@"token"];
+    TJStatus([NSString stringWithFormat:@"已发现电脑端 %@（%@），WebRTC 配对信息已自动同步。", info[@"name"] ?: @"", host]);
+    [self connectWebSocket];
+}
+
+- (void)connectWithStoredParams {
+    if (!gEnabled) return;
+    if (!self.host.length || !self.room.length || !self.token.length) {
+        TJStatus(@"配对参数不完整：请开启电脑端 WebRTC 低延迟模式（自动发现），或在设置中手动填写。");
+        [self scheduleReconnect];
+        return;
+    }
+    [self connectWebSocket];
+}
+
+- (void)connectWebSocket {
+    if (!gEnabled || self.socket) return;
     NSURL *url = [NSURL URLWithString:[NSString stringWithFormat:@"ws://%@:%ld/signal", self.host, (long)self.port]];
     if (!url) { gEnabled = NO; TJStatus(@"WebRTC 信令地址无效。"); return; }
     gSession = [NSURLSession sessionWithConfiguration:NSURLSessionConfiguration.ephemeralSessionConfiguration];
@@ -247,7 +383,46 @@ static void TJInstallHooks(void) {
     [self.socket resume];
     [self receiveNextMessage];
     [self sendJSON:@{@"type": @"join", @"role": @"phone", @"room": self.room, @"token": self.token}];
+    [self startPingTimer];
     TJStatus(@"正在连接电脑端 WebRTC 信令服务…");
+}
+
+// 心跳：每 10 秒 ping 一次，连续 2 次失败视为死链，立即走重连（避免休眠/切网后长时间挂死）。
+- (void)startPingTimer {
+    [self stopPingTimer];
+    self.missedPongs = 0;
+    dispatch_source_t timer = dispatch_source_create(DISPATCH_SOURCE_TYPE_TIMER, 0, 0, dispatch_get_main_queue());
+    dispatch_source_set_timer(timer, dispatch_walltime(NULL, 0), 10.0 * NSEC_PER_SEC, 2.0 * NSEC_PER_SEC);
+    __weak typeof(self) weakSelf = self;
+    dispatch_source_set_event_handler(timer, ^{
+        __strong typeof(weakSelf) self = weakSelf;
+        if (!self || !gEnabled) return;
+        NSURLSessionWebSocketTask *socket = self.socket;
+        if (!socket) return;
+        [socket sendPingWithCompletionHandler:^(NSError *error) {
+            __strong typeof(weakSelf) self = weakSelf;
+            if (!self || self.socket != socket) return;
+            if (error) {
+                self.missedPongs += 1;
+                if (self.missedPongs >= 2) {
+                    TJStatus(@"信令心跳连续失败，判定电脑端链路已断。");
+                    [self handleTransportFailure:error];
+                }
+            } else {
+                self.missedPongs = 0;
+            }
+        }];
+    });
+    self.pingTimer = timer;
+    dispatch_resume(timer);
+}
+
+- (void)stopPingTimer {
+    if (self.pingTimer) {
+        dispatch_source_cancel(self.pingTimer);
+        self.pingTimer = nil;
+    }
+    self.missedPongs = 0;
 }
 
 - (void)resetPeerConnection {
@@ -267,6 +442,7 @@ static void TJInstallHooks(void) {
     gEnabled = NO;
     gReconnectGeneration += 1;
     gReconnectAttempt = 0;
+    [self stopPingTimer];
     [self resetPeerConnection];
     NSURLSessionWebSocketTask *oldSocket = self.socket;
     self.socket = nil;
@@ -298,6 +474,7 @@ static void TJInstallHooks(void) {
 
 - (void)handleTransportFailure:(NSError *)error {
     if (!gEnabled) return;
+    [self stopPingTimer];
     NSURLSessionWebSocketTask *oldSocket = self.socket;
     self.socket = nil;
     gSocket = nil;
@@ -339,10 +516,26 @@ static void TJInstallHooks(void) {
 
 - (void)handleSignal:(NSDictionary *)message {
     NSString *type = message[@"type"];
-    if ([type isEqualToString:@"peer-ready"]) { TJStatus(@"电脑端已就绪，等待 WebRTC Offer。"); return; }
+    if ([type isEqualToString:@"peer-ready"]) {
+        TJStatus(@"电脑端已就绪，等待 WebRTC Offer。");
+        // Offer 看门狗：6 秒内没收到 Offer（电脑端可能停在旧会话），重走连接流程。
+        __weak typeof(self) weakSelf = self;
+        uint64_t generation = ++self.offerWatchdogGeneration;
+        dispatch_after(dispatch_time(DISPATCH_TIME_NOW, (int64_t)(6 * NSEC_PER_SEC)), dispatch_get_main_queue(), ^{
+            __strong typeof(weakSelf) self = weakSelf;
+            if (!self || !gEnabled || generation != self.offerWatchdogGeneration) return;
+            if (!self.peer) {
+                TJStatus(@"等待电脑端 Offer 超时，重新连接信令。");
+                NSError *error = [NSError errorWithDomain:@"TJRealtimeBridge" code:408 userInfo:@{NSLocalizedDescriptionKey: @"Offer 等待超时"}];
+                [self handleTransportFailure:error];
+            }
+        });
+        return;
+    }
     if ([type isEqualToString:@"offer"]) {
         NSString *sdp = message[@"sdp"];
         if (![sdp isKindOfClass:NSString.class] || sdp.length > 60000) return;
+        self.offerWatchdogGeneration += 1; // 收到 Offer，撤销等待看门狗
         [self resetPeerConnection];
         RTC_OBJC_TYPE(RTCConfiguration) *config = [RTC_OBJC_TYPE(RTCConfiguration) new];
         config.iceServers = @[]; // LAN-only: no public STUN/TURN service is used.
@@ -392,6 +585,18 @@ static void TJInstallHooks(void) {
     if (newState == RTCIceConnectionStateFailed) {
         NSError *error = [NSError errorWithDomain:@"TJRealtimeBridge" code:(NSInteger)newState userInfo:@{NSLocalizedDescriptionKey: @"ICE 连接失败"}];
         [self handleTransportFailure:error];
+    } else if (newState == RTCIceConnectionStateDisconnected) {
+        // ICE 断开（如电脑休眠 / Wi-Fi 切换）：5 秒仍未恢复则整体重连，不再干等 Failed。
+        __weak typeof(self) weakSelf = self;
+        uint64_t generation = ++self.offerWatchdogGeneration;
+        dispatch_after(dispatch_time(DISPATCH_TIME_NOW, (int64_t)(5 * NSEC_PER_SEC)), dispatch_get_main_queue(), ^{
+            __strong typeof(weakSelf) self = weakSelf;
+            if (!self || !gEnabled || generation != self.offerWatchdogGeneration) return;
+            if (self.peer == peerConnection && !gConnected) {
+                NSError *error = [NSError errorWithDomain:@"TJRealtimeBridge" code:(NSInteger)newState userInfo:@{NSLocalizedDescriptionKey: @"ICE 断开超时"}];
+                [self handleTransportFailure:error];
+            }
+        });
     }
 }
 

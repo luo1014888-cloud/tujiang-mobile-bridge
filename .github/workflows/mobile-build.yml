@@ -26,7 +26,7 @@ permissions:
 
 jobs:
   build:
-    runs-on: macos-14  # M1 Pro, Xcode 15, iOS 17 SDK, arm64
+    runs-on: macos-13  # Intel x64, Xcode 15, iOS 17 SDK — 免费版永远可用，支持交叉编译 arm64 iOS
     timeout-minutes: 25
 
     steps:

@@ -48,6 +48,9 @@ jobs:
           dpkg --version | head -1
 
       - name: Install Theos (official Linux installer)
+        env:
+          # install-sdk 用它做 api.github.com 认证请求，避免 runner 共享出口 IP 撞匿名 60 次/小时限流
+          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
         run: |
           export THEOS="$HOME/theos"
           # 官方安装脚本：自动安装 toolchain / ldid / iphoneos SDK

@@ -333,6 +333,21 @@ static void TJInstallHooks(void) {
         return;
     }
     gEnabled = YES;
+    // 弱链接 WebRTC.framework：TikTok 本体并未内置该 framework，若强链接会在
+    // dyld 阶段直接终止进程（Library not loaded）。改为 -weak_framework 后，
+    // framework 缺失时 ObjC 类不会注册，这里探测到就转 HLS 兼容助手模式：
+    // 南风面板没有 LAN 主机配置入口，dylib-only 安装也装不了设置页 deb，
+    // 因此由本桥代写南风 LAN 配置（自动发现或 tjbridge.plist 的 lanHost），
+    // 让南风 HLS 拉流能连上电脑端。
+    if (NSClassFromString(@"RTCPeerConnectionFactory") == nil) {
+        gEnabled = NO;
+        TJStatus(@"TikTok 未内置 WebRTC.framework；转 HLS 兼容模式，正在为南风配置电脑端地址…");
+        NSDictionary *fallbackOverride = tjOverride ?: @{};
+        dispatch_async(dispatch_get_global_queue(QOS_CLASS_USER_INITIATED, 0), ^{
+            [self configureNanFengLanFallbackWithOverride:fallbackOverride];
+        });
+        return;
+    }
     TJPCMQueueReset();
     if (!gFactory) {
         RTCInitializeSSL();
@@ -388,6 +403,33 @@ static void TJInstallHooks(void) {
     [prefs setObject:token forKey:@"token"];
     TJStatus([NSString stringWithFormat:@"已发现电脑端 %@（%@），WebRTC 配对信息已自动同步。", info[@"name"] ?: @"", host]);
     [self connectWebSocket];
+}
+
+// HLS 兼容助手：本机 TikTok 无 WebRTC.framework 时，由本桥负责把电脑地址
+// 写进南风的 LAN 偏好（com.dayulive.videosource.lan / dy.lan.host），
+// 南风的看门狗/重连逻辑读到新地址后会自动建立 HLS 拉流。
+// 地址来源优先级：tjbridge.plist 的 lanHost（IP:端口）> UDP 自动发现。
+- (void)configureNanFengLanFallbackWithOverride:(NSDictionary *)tjOverride {
+    NSString *lanHost = [NSString stringWithFormat:@"%@", tjOverride[@"lanHost"] ?: @""];
+    lanHost = [lanHost stringByTrimmingCharactersInSet:NSCharacterSet.whitespaceCharacterSet];
+    if (lanHost.length == 0) {
+        NSDictionary *info = TJDiscoverBridge(3, 2.0, 1.5);
+        NSString *host = [NSString stringWithFormat:@"%@", info[@"host"] ?: @""];
+        NSInteger httpPort = [info[@"httpPort"] respondsToSelector:@selector(integerValue)] ? [info[@"httpPort"] integerValue] : 8765;
+        if (host.length > 0 && httpPort > 0) lanHost = [NSString stringWithFormat:@"%@:%ld", host, (long)httpPort];
+    }
+    if (lanHost.length == 0) {
+        TJStatus(@"未发现电脑端；可在 TikTok Documents/tjbridge.plist 写 lanHost=电脑IP:8765 后重启。");
+        return;
+    }
+    NSUserDefaults *lanPrefs = [[NSUserDefaults alloc] initWithSuiteName:@"com.dayulive.videosource.lan"];
+    NSString *oldHost = [lanPrefs stringForKey:@"dy.lan.host"] ?: @"";
+    if (![oldHost isEqualToString:lanHost]) {
+        [lanPrefs setObject:lanHost forKey:@"dy.lan.host"];
+        TJStatus([NSString stringWithFormat:@"已为南风写入 LAN 主机 %@，HLS 拉流将自动连上电脑端。", lanHost]);
+    } else {
+        TJStatus([NSString stringWithFormat:@"南风 LAN 主机已配置为 %@，等待 HLS 拉流建立。", lanHost]);
+    }
 }
 
 - (void)connectWithStoredParams {

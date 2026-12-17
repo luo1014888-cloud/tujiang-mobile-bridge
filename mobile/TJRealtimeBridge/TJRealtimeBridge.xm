@@ -333,6 +333,14 @@ static void TJInstallHooks(void) {
         return;
     }
     gEnabled = YES;
+    // 弱链接 WebRTC.framework：TikTok 本体并未内置该 framework，若强链接会在
+    // dyld 阶段直接终止进程（Library not loaded）。改为 -weak_framework 后，
+    // framework 缺失时 ObjC 类不会注册，这里探测到就回退原始 HLS 模式。
+    if (NSClassFromString(@"RTCPeerConnectionFactory") == nil) {
+        gEnabled = NO;
+        TJStatus(@"TikTok 未内置 WebRTC.framework；保持原始 HLS 模式，原有功能不受影响。");
+        return;
+    }
     TJPCMQueueReset();
     if (!gFactory) {
         RTCInitializeSSL();

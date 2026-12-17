@@ -10,7 +10,7 @@ TJRealtimeBridge_FRAMEWORKS = Foundation AVFoundation CoreMedia CoreVideo VideoT
 TJRealtimeBridge_PRIVATE_FRAMEWORKS =
 TJRealtimeBridge_CFLAGS = -fobjc-arc -Wno-deprecated-declarations -Wno-error=arc-retain-cycles -Wno-error=protocol -F$(THEOS_PROJECT_DIR)/vendor
 TJRealtimeBridge_CCFLAGS = -std=c++17 -fobjc-arc
-TJRealtimeBridge_LDFLAGS = -F$(THEOS_PROJECT_DIR)/vendor -Wl,-rpath,@loader_path/../../Frameworks -framework WebRTC
+TJRealtimeBridge_LDFLAGS = -F$(THEOS_PROJECT_DIR)/vendor -Wl,-rpath,@loader_path/../../Frameworks -weak_framework WebRTC
 TJRealtimeBridge_LIBRARIES = substrate
 
 include $(THEOS_MAKE_PATH)/tweak.mk
